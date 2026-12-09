@@ -18,4 +18,8 @@ data class Anime(
     val myRating: Float? = null,
     val animeLikeId: Int? = null,
     val seasonYear: String? = null,
+    /** 홈 목록(인기/추천)의 평균 별점. */
+    val averageRating: Float? = null,
+    /** 홈 목록(인기/추천)의 다음 방영 회차. */
+    val nextEpisode: Int? = null,
 )

@@ -121,6 +121,7 @@ internal fun ExploreFilterHeader(
                         state = state.communitySearchState,
                         onSearchClick = { onAction(ExploreAction.OnCommunitySearchClick) },
                         onClearClick = { onAction(ExploreAction.OnCommunitySearchClearClick) },
+                        placeholder = "검색어 입력",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp),
@@ -128,14 +129,17 @@ internal fun ExploreFilterHeader(
                     AniPickSectionDivider()
                 }
             }
-            ExploreSortHeader(
-                tab = state.tab,
-                sort = if (state.tab == ExploreTab.COMMUNITY) state.communitySort else state.sort,
-                onSortSelected = { sort -> onAction(ExploreAction.OnSortSelected(sort)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-            )
+            // 커뮤니티 탭 시안에는 정렬 헤더가 없다 - 게시판 검색 결과는 기본 정렬(communitySort)로 조회한다.
+            if (state.tab == ExploreTab.ANIME) {
+                ExploreSortHeader(
+                    tab = state.tab,
+                    sort = state.sort,
+                    onSortSelected = { sort -> onAction(ExploreAction.OnSortSelected(sort)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                )
+            }
         }
     }
 }

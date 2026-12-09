@@ -9,6 +9,8 @@ import com.jparkbro.core.data.image.compressImage
 import com.jparkbro.core.data.util.runUncancellable
 import com.jparkbro.core.model.community.CommunityBoard
 import com.jparkbro.core.model.community.CommunityComment
+import com.jparkbro.core.model.community.CommunityFeedType
+import com.jparkbro.core.model.community.CommunityLoungeSeries
 import com.jparkbro.core.model.community.CommunityPost
 import com.jparkbro.core.model.pagination.CursorPage
 import com.jparkbro.core.model.report.ReportCategory
@@ -19,6 +21,7 @@ import com.jparkbro.core.network.community.dto.CommunityExploreBoardsRequest
 import com.jparkbro.core.network.community.dto.CommunityPostsRequest
 import com.jparkbro.core.network.community.dto.toCommunityBoard
 import com.jparkbro.core.network.community.dto.toCommunityComment
+import com.jparkbro.core.network.community.dto.toCommunityLoungeSeries
 import com.jparkbro.core.network.community.dto.toCommunityPost
 import com.jparkbro.core.data.user.UserRepository
 import com.jparkbro.core.network.image.ImageNetworkDataSource
@@ -112,6 +115,34 @@ class CommunityRepositoryImpl(
             CursorPage(
                 cursor = response.cursor.toCursor(),
                 items = response.boards?.map { it.toCommunityBoard() },
+                count = response.count,
+            )
+        }
+    }
+
+    override suspend fun getTodayLoungeSeries(
+        lastId: Long?,
+        size: Int,
+    ): Result<CursorPage<CommunityLoungeSeries>, DataError.Network> {
+        return communityNetworkDataSource.getTodayLoungeSeries(lastId, size).map { response ->
+            CursorPage(
+                cursor = response.cursor.toCursor(),
+                items = response.series?.map { it.toCommunityLoungeSeries() },
+                count = response.count,
+            )
+        }
+    }
+
+    override suspend fun getCommunityFeed(
+        type: CommunityFeedType,
+        lastId: Long?,
+        lastValue: String?,
+        size: Int,
+    ): Result<CursorPage<CommunityPost>, DataError.Network> {
+        return communityNetworkDataSource.getCommunityFeed(type, lastId, lastValue, size).map { response ->
+            CursorPage(
+                cursor = response.cursor.toCursor(),
+                items = response.posts?.map { it.toCommunityPost() },
                 count = response.count,
             )
         }

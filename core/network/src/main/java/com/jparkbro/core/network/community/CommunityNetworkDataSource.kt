@@ -2,12 +2,14 @@ package com.jparkbro.core.network.community
 
 import com.jparkbro.core.common.result.DataError
 import com.jparkbro.core.common.result.Result
+import com.jparkbro.core.model.community.CommunityFeedType
 import com.jparkbro.core.model.report.ReportCategory
 import com.jparkbro.core.model.report.ReportTargetType
 import com.jparkbro.core.network.community.dto.CommunityBoardResponse
 import com.jparkbro.core.network.community.dto.CommunityCommentsResponse
 import com.jparkbro.core.network.community.dto.CommunityExploreBoardsRequest
 import com.jparkbro.core.network.community.dto.CommunityExploreBoardsResponse
+import com.jparkbro.core.network.community.dto.CommunityLoungeTodayResponse
 import com.jparkbro.core.network.community.dto.CommunityPostDetailResponse
 import com.jparkbro.core.network.community.dto.CommunityPostsRequest
 import com.jparkbro.core.network.community.dto.CommunityPostsResponse
@@ -22,6 +24,21 @@ interface CommunityNetworkDataSource {
     suspend fun getExploreCommunityBoards(
         request: CommunityExploreBoardsRequest,
     ): Result<CommunityExploreBoardsResponse, DataError.Network>
+
+    /** 오늘의 라운지 시리즈 목록 - `GET /community/lounge/today`. 다음 페이지는 직전 응답 cursor의 lastId를 넘긴다. */
+    suspend fun getTodayLoungeSeries(
+        lastId: Long? = null,
+        size: Int = 18,
+    ): Result<CommunityLoungeTodayResponse, DataError.Network>
+
+    /** 커뮤니티 피드 게시글 목록 - `GET /community/feed/{all|watching|popular}`.
+     *  다음 페이지는 직전 응답 cursor의 lastId(+ popular는 lastValue)를 그대로 넘긴다. */
+    suspend fun getCommunityFeed(
+        type: CommunityFeedType,
+        lastId: Long? = null,
+        lastValue: String? = null,
+        size: Int = 20,
+    ): Result<CommunityPostsResponse, DataError.Network>
 
     /** 커뮤니티 게시판 게시글 목록 - `GET /community/boards/{seriesId}/posts`. */
     suspend fun getCommunityPosts(

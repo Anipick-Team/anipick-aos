@@ -80,8 +80,8 @@ turbine = "1.2.1"
 
 # Project versions
 projectApplicationId = "com.jparkbro.anipick"
-projectVersionCode = "72"
-projectVersionName = "2.0.1"
+projectVersionCode = "73"
+projectVersionName = "2.0.2"
 projectMinSdkVersion = "30"
 projectTargetSdkVersion = "37"
 projectCompileSdkVersion = "37"

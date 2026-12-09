@@ -10,6 +10,7 @@ data class ComingSoonAnimeResponse(
     val coverImageUrl: String? = null,
     val releaseDate: String? = null,
     val isAdult: Boolean? = null,
+    val genres: List<String>? = null,
 )
 
 fun ComingSoonAnimeResponse.toAnime(): Anime = Anime(
@@ -18,4 +19,5 @@ fun ComingSoonAnimeResponse.toAnime(): Anime = Anime(
     coverImageUrl = coverImageUrl,
     subtitle = releaseDate,
     isAdult = isAdult,
+    genres = genres,
 )

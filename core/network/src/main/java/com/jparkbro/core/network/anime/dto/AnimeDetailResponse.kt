@@ -1,6 +1,7 @@
 package com.jparkbro.core.network.anime.dto
 
 import com.jparkbro.core.model.anime.AnimeDetail
+import com.jparkbro.core.model.anime.YearSeasonRanking
 import com.jparkbro.core.model.metadata.Genre
 import com.jparkbro.core.model.studio.Studio
 import com.jparkbro.core.network.common.MetadataItemResponse
@@ -25,6 +26,23 @@ data class AnimeDetailResponse(
     val age: String? = null,
     val studios: List<AnimeDetailStudioResponse>? = null,
     val isAdult: Boolean? = null,
+    /** 분기 순위 - 순위가 없으면 키 자체가 빠진다. */
+    val yearSeasonRanking: YearSeasonRankingResponse? = null,
+    /** 방영 상태 원본 값 - NOT_YET_RELEASED / RELEASING / FINISHED / CANCELLED / HIATUS. */
+    val airingStatus: String? = null,
+    /** 소셜 지표 단계 - NOT_YET_RELEASED / SEASON_START / RELEASING / FINISHED. 미노출이면 null. */
+    val socialPhase: String? = null,
+    /** 집계한 시청 상태 - WANT_TO_WATCH / WATCHING / COMPLETED. 미노출이면 null. */
+    val metric: String? = null,
+    /** [metric] 상태로 체크한 전체 사용자 수 - 미노출이면 null. */
+    val count: Long? = null,
+)
+
+@Serializable
+data class YearSeasonRankingResponse(
+    val year: Int? = null,
+    val season: Int? = null,
+    val rank: Int? = null,
 )
 
 @Serializable
@@ -51,4 +69,9 @@ fun AnimeDetailResponse.toAnimeDetail(): AnimeDetail = AnimeDetail(
     age = age,
     studios = studios?.map { Studio(studioId = it.studioId, name = it.name) },
     isAdult = isAdult,
+    yearSeasonRanking = yearSeasonRanking?.let { YearSeasonRanking(year = it.year, season = it.season, rank = it.rank) },
+    airingStatus = airingStatus,
+    socialPhase = socialPhase,
+    metric = metric,
+    count = count,
 )

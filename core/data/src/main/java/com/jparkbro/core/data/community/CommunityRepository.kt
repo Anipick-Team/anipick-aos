@@ -4,6 +4,8 @@ import com.jparkbro.core.common.result.DataError
 import com.jparkbro.core.common.result.Result
 import com.jparkbro.core.model.community.CommunityBoard
 import com.jparkbro.core.model.community.CommunityComment
+import com.jparkbro.core.model.community.CommunityFeedType
+import com.jparkbro.core.model.community.CommunityLoungeSeries
 import com.jparkbro.core.model.community.CommunityPost
 import com.jparkbro.core.model.pagination.CursorPage
 import com.jparkbro.core.model.report.ReportCategory
@@ -43,6 +45,21 @@ interface CommunityRepository {
         lastValue: String? = null,
         size: Int = 20,
     ): Result<CursorPage<CommunityBoard>, DataError.Network>
+
+    /** 오늘의 라운지 시리즈 목록 - `GET /community/lounge/today`. 목록 끝이면 빈 items와 lastId=null 커서가 온다. */
+    suspend fun getTodayLoungeSeries(
+        lastId: Long? = null,
+        size: Int = 18,
+    ): Result<CursorPage<CommunityLoungeSeries>, DataError.Network>
+
+    /** 커뮤니티 피드 게시글 목록 - `GET /community/feed/{all|watching|popular}`. [lastValue]는 popular만 받는다.
+     *  응답에 count가 없어 [CursorPage.count]는 null이다. */
+    suspend fun getCommunityFeed(
+        type: CommunityFeedType,
+        lastId: Long? = null,
+        lastValue: String? = null,
+        size: Int = 20,
+    ): Result<CursorPage<CommunityPost>, DataError.Network>
 
     /** 커뮤니티 게시판 게시글 목록 - `GET /community/boards/{seriesId}/posts`. */
     suspend fun getCommunityPosts(

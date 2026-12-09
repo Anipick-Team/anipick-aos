@@ -67,11 +67,14 @@ interface UserRepository {
     /** 애니 보기 상태 삭제 - `DELETE /users/{animeId}/status`. 성공하면 [refreshMyPage]로 [myPageProfile]을 갱신한다. */
     suspend fun deleteAnimeStatus(animeId: Long): Result<Unit, DataError.Network>
 
-    /** 마이페이지 보기 상태별 애니 목록 - `GET /mypage/animes/{watchlist|watching|finished}`. */
+    /** 마이페이지 보기 상태별 애니 목록 - `GET /mypage/animes/{watchlist|watching|finished}`.
+     *  [sort]([com.jparkbro.core.model.mypage.FinishedAnimeSort.apiValue])/[lastValue]는 finished만 받는다. */
     suspend fun getMyPageAnimes(
         status: AnimeWatchStatus,
         lastId: Long? = null,
+        lastValue: String? = null,
         size: Int = 18,
+        sort: String? = null,
     ): Result<CursorPage<Anime>, DataError.Network>
 
     /** 마이페이지 "평가한 애니" 목록 - `GET /mypage/animes/rated`. */

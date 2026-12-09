@@ -52,6 +52,7 @@ internal fun LazyListScope.homeMainSections(
                     AnimeCardRow(
                         animes = state.trendingAnimes,
                         onAnimeClick = { onAction(HomeMainAction.OnAnimeClick(it)) },
+                        showRating = true,
                     )
                 }
             }
@@ -81,6 +82,7 @@ internal fun LazyListScope.homeMainSections(
                 AnimeCardRow(
                     animes = state.recommendation.animes ?: emptyList(),
                     onAnimeClick = { onAction(HomeMainAction.OnAnimeClick(it)) },
+                    showRating = true,
                 )
             }
         }
@@ -192,6 +194,7 @@ internal fun LazyListScope.homeMainSections(
                 AnimeCardRow(
                     animes = state.recentAnimeRecommendation.animes ?: emptyList(),
                     onAnimeClick = { onAction(HomeMainAction.OnAnimeClick(it)) },
+                    showRating = true,
                 )
             }
         }

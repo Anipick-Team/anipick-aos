@@ -18,7 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jparkbro.core.designsystem.component.AniPickAnimatedHeartIcon
@@ -26,6 +29,7 @@ import com.jparkbro.core.designsystem.component.AniPickShimmerBox
 import com.jparkbro.core.designsystem.icon.Share
 import com.jparkbro.core.designsystem.icon.StarFilled
 import com.jparkbro.core.designsystem.theme.AniPickTheme
+import com.jparkbro.core.model.anime.YearSeasonRanking
 
 /** 배너 아래 제목/찜/공유, 별점을 묶은 섹션. */
 @Composable
@@ -36,6 +40,8 @@ internal fun AnimeTitleSection(
     onLikeClick: () -> Unit,
     onShareClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** null이면 랭킹 문구를 숨긴다. */
+    yearSeasonRanking: YearSeasonRanking? = null,
 ) {
     Column(
         modifier = modifier
@@ -88,25 +94,47 @@ internal fun AnimeTitleSection(
         }
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = StarFilled,
-                contentDescription = null,
-                tint = AniPickTheme.colors.point,
-                modifier = Modifier.size(24.dp),
-            )
-            Text(
-                text = averageRating.ifBlank { "0.0" },
-                style = AniPickTheme.typography.caption1,
-                color = AniPickTheme.colors.point,
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = StarFilled,
+                    contentDescription = null,
+                    tint = AniPickTheme.colors.point,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    text = averageRating.ifBlank { "0.0" },
+                    style = AniPickTheme.typography.caption1,
+                    color = AniPickTheme.colors.point,
+                )
+            }
+            val ranking = yearSeasonRanking
+            val year = ranking?.year
+            val season = ranking?.season
+            val rank = ranking?.rank
+            if (year != null && season != null && rank != null) {
+                val pointColor = AniPickTheme.colors.point
+                Text(
+                    // 연도는 뒤 두 자리만 쓴다 - 2025 -> "25년".
+                    text = buildAnnotatedString {
+                        append("${(year % 100).toString().padStart(2, '0')}년 ${season}분기 랭킹 ")
+                        withStyle(SpanStyle(color = pointColor)) { append("$rank") }
+                        append("위")
+                    },
+                    style = AniPickTheme.typography.caption1,
+                    color = AniPickTheme.colors.textGray,
+                )
+            }
         }
     }
 }
 
-/** [AnimeTitleSection]과 같은 배치에서, 서버 데이터로 채워지는 제목/평점만 셰이머로 대체한다.
+/** [AnimeTitleSection]과 같은 배치에서, 서버 데이터로 채워지는 제목/평점/랭킹만 셰이머로 대체한다.
  *  찜/공유는 데이터와 무관한 고정 UI라 그대로 둔다. */
 @Composable
 internal fun AnimeTitleSectionSkeleton(
@@ -162,16 +190,22 @@ internal fun AnimeTitleSectionSkeleton(
         }
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = StarFilled,
-                contentDescription = null,
-                tint = AniPickTheme.colors.point,
-                modifier = Modifier.size(24.dp),
-            )
-            AniPickShimmerBox(modifier = Modifier.width(28.dp).height(16.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = StarFilled,
+                    contentDescription = null,
+                    tint = AniPickTheme.colors.point,
+                    modifier = Modifier.size(24.dp),
+                )
+                AniPickShimmerBox(modifier = Modifier.width(28.dp).height(16.dp))
+            }
+            AniPickShimmerBox(modifier = Modifier.width(110.dp).height(16.dp))
         }
     }
 }
@@ -179,6 +213,19 @@ internal fun AnimeTitleSectionSkeleton(
 @Composable
 @Preview(showBackground = true)
 private fun AnimeTitleSectionPreview() {
+    AnimeTitleSection(
+        title = "장송의 프리렌 2기",
+        averageRating = "2.3",
+        isLiked = false,
+        onLikeClick = {},
+        onShareClick = {},
+        yearSeasonRanking = YearSeasonRanking(year = 2025, season = 3, rank = 2),
+    )
+}
+
+@Composable
+@Preview(showBackground = true)
+private fun AnimeTitleSectionNoRankingPreview() {
     AnimeTitleSection(
         title = "장송의 프리렌 2기",
         averageRating = "2.3",

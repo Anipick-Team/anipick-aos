@@ -4,7 +4,7 @@
 
 ## 저장소
 
-- 원격: `origin` = `git@github.com:Anipick-Team/anipick-aos.git`, 기본 브랜치 `main`, 통합 브랜치 `dev`
+- 원격: `origin` = `git@github.com:Anipick-Team/anipick-aos.git`, 기본 브랜치 `main`
 - Kotlin 2.4 / AGP 9.3 / Jetpack Compose (Material 3) / Navigation 3 / Koin 4 / Ktor 3 / kotlinx.serialization / DataStore / Coil 3
 - `minSdk 30`, `targetSdk`·`compileSdk 37`, Java 17. 버전은 `gradle/libs.versions.toml`, 모듈 공통 설정은 `build-logic/convention`.
 - 테스트 소스는 없다. 검증은 컴파일과 Compose Preview다.
@@ -57,6 +57,7 @@ feature/{module}/impl/    # 화면 구현 — impl끼리는 서로 참조하지 
 | 새 파일·패키지 위치, 이름 규칙 | [docs/folder-structure.md](./docs/folder-structure.md) |
 | BuildConfig, `local.properties` 키, 서명, 버전 올리기 | [docs/system-configuration.md](./docs/system-configuration.md) |
 | 커밋, 푸시 | [docs/git-rules.md](./docs/git-rules.md) |
+| 인앱 업데이트(Play In-App Updates) 수정, 다른 프로젝트로 이식 | [docs/in-app-update.md](./docs/in-app-update.md) |
 
 ## 지켜야 할 규칙
 
@@ -67,6 +68,7 @@ feature/{module}/impl/    # 화면 구현 — impl끼리는 서로 참조하지 
 - **Root가 처리하는 액션은 `XxxAction.Navigation` 하위로 선언한다.** Root의 안쪽 `when`에 `else`를 넣으면 새 네비게이션 액션이 조용히 무반응이 되는 걸 컴파일러가 못 잡는다.
 - 모든 API 호출은 `core/network`의 `HttpClientExt`(`get`/`post`/...)를 거쳐 `Result<T, DataError.Network>`로 받는다. ViewModel은 Repository만 부른다.
 - 일회성 스낵바는 `GlobalSnackbarManager.showSnackbar`로 띄운다. Event로 쏘지 않는다.
+- **인앱 업데이트는 컨펌 후에만 진행한다.** FLEXIBLE만 쓰고, 업데이트·재시작 모두 다이얼로그로 먼저 묻는다. "업데이트 안내"를 미루면 그날은 다시 묻지 않고(DataStore 날짜), "설치 준비 완료"는 미뤄도 앱으로 돌아올 때마다 다시 묻는다. 회전 등 재생성 때는 다시 확인하지 않는다. 판단은 `UpdateViewModel`, Play 호출(`startUpdateFlowForResult`·`completeUpdate`)은 MainActivity가 `UpdateEvent`로 받아서 한다.
 - 로그는 `Timber`를 쓴다. `Log`/`println`을 쓰지 않는다. `DebugTree`는 debug 빌드에서만 심긴다.
 - 토큰 재발급(`119`/`121`, 401/403)은 `HttpClientFactory`가 전역으로 처리한다. 화면·Repository에서 토큰을 직접 다루지 않는다.
 - 최소 변경만 한다. 관련 없는 리팩터링, 서식 일괄 변경, 의존성 추가를 하지 않는다. 새 라이브러리는 사용자 승인 후 `libs.versions.toml`에 추가한다.
@@ -75,6 +77,6 @@ feature/{module}/impl/    # 화면 구현 — impl끼리는 서로 참조하지 
 ## Git
 
 - 요청 없이 Commit / Push / Rebase / Reset / Clean 하지 않는다. force push는 사용자 승인 없이 하지 않는다.
-- 작업 브랜치(`v3` 등) → `dev` → `main` 순서로 머지한다. `main`, `dev`에 직접 커밋하지 않는다.
+- 작업 브랜치(`feat/*` 등)에서 커밋하고 `main`에는 PR로 머지한다. `main`에 직접 커밋하지 않는다.
 - 커밋 메시지 형식은 `[Type] 요약`(`[Feat]`, `[Refactor]` 등). 자세한 규칙은 [docs/git-rules.md](./docs/git-rules.md).
 - 커밋은 `git add <경로>`로 담는다. 작업 전후 `git status`, 커밋 전 `git diff`를 본다.

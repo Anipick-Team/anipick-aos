@@ -157,6 +157,8 @@ private fun CatalogAnimeScreen(
                         onRecommendationMoreClick = { onAction(CatalogAnimeAction.OnRecommendationMoreClick) },
                         onAnimeClick = { animeId -> onAction(CatalogAnimeAction.OnAnimeClick(animeId)) },
                         onStudioClick = { studioId -> onAction(CatalogAnimeAction.OnStudioClick(studioId)) },
+                        onOttWatchClick = {}, // TODO: OTT 링크가 생기면 외부 이동 연결
+                        onOttErrorReportClick = {}, // TODO: 오류 제보 목적지 정해지면 연결
                     )
                 }
                 CatalogAnimeTab.REVIEW -> animeReviewTabContent(

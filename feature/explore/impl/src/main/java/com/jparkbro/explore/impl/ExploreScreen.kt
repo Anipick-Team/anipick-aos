@@ -31,6 +31,7 @@ internal fun ExploreRoot(
     onNavigateToAnimeDetail: (Long) -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToCommunity: (CommunityBoard) -> Unit,
+    onNavigateToCommunityPost: (Long) -> Unit,
     viewModel: ExploreViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -44,6 +45,15 @@ internal fun ExploreRoot(
                     ExploreAction.OnSearchClick -> onNavigateToSearch()
                     is ExploreAction.OnAnimeClick -> onNavigateToAnimeDetail(action.animeId)
                     is ExploreAction.OnCommunityBoardClick -> onNavigateToCommunity(action.board)
+                    is ExploreAction.OnLoungeSeriesClick -> onNavigateToCommunity(
+                        CommunityBoard(
+                            seriesId = action.series.seriesId,
+                            hasBoard = true,
+                            title = action.series.title,
+                            coverImageUrl = action.series.coverImageUrl,
+                        )
+                    )
+                    is ExploreAction.OnFeedPostClick -> onNavigateToCommunityPost(action.postId)
                 }
                 else -> viewModel.onAction(action)
             }
@@ -144,6 +154,7 @@ private fun ExploreScreenCommunityTabPreview() {
     ExploreScreen(
         state = ExploreState(
             tab = ExploreTab.COMMUNITY,
+            communitySearchQuery = "프리렌",
             communityBoards = listOf(
                 CommunityBoard(
                     hasBoard = true,
@@ -172,7 +183,7 @@ private fun ExploreScreenCommunityTabPreview() {
 @Preview(showBackground = true)
 private fun ExploreScreenCommunityTabLoadingPreview() {
     ExploreScreen(
-        state = ExploreState(tab = ExploreTab.COMMUNITY, isCommunityLoading = true),
+        state = ExploreState(tab = ExploreTab.COMMUNITY, communitySearchQuery = "프리렌", isCommunityLoading = true),
         bottomNavigation = {},
         onAction = {},
     )
@@ -182,7 +193,7 @@ private fun ExploreScreenCommunityTabLoadingPreview() {
 @Preview(showBackground = true)
 private fun ExploreScreenCommunityTabConnectionErrorPreview() {
     ExploreScreen(
-        state = ExploreState(tab = ExploreTab.COMMUNITY, communityError = "네트워크 연결을 확인해주세요."),
+        state = ExploreState(tab = ExploreTab.COMMUNITY, communitySearchQuery = "프리렌", communityError = "네트워크 연결을 확인해주세요."),
         bottomNavigation = {},
         onAction = {},
     )
