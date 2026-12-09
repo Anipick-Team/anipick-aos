@@ -2,12 +2,14 @@ package com.jparkbro.core.network.community
 
 import com.jparkbro.core.common.result.DataError
 import com.jparkbro.core.common.result.Result
+import com.jparkbro.core.model.community.CommunityFeedType
 import com.jparkbro.core.model.report.ReportCategory
 import com.jparkbro.core.model.report.ReportTargetType
 import com.jparkbro.core.network.community.dto.CommunityBoardResponse
 import com.jparkbro.core.network.community.dto.CommunityCommentsResponse
 import com.jparkbro.core.network.community.dto.CommunityExploreBoardsRequest
 import com.jparkbro.core.network.community.dto.CommunityExploreBoardsResponse
+import com.jparkbro.core.network.community.dto.CommunityLoungeTodayResponse
 import com.jparkbro.core.network.community.dto.CommunityPostDetailResponse
 import com.jparkbro.core.network.community.dto.CommunityPostsRequest
 import com.jparkbro.core.network.community.dto.CommunityPostsResponse
@@ -43,6 +45,35 @@ class KtorCommunityNetworkDataSource(
                 "lastId" to request.lastId,
                 "lastValue" to request.lastValue,
                 "size" to request.size,
+            ),
+        )
+    }
+
+    override suspend fun getTodayLoungeSeries(
+        lastId: Long?,
+        size: Int,
+    ): Result<CommunityLoungeTodayResponse, DataError.Network> {
+        return httpClient.get(
+            route = "/community/lounge/today",
+            queryParameters = mapOf(
+                "lastId" to lastId,
+                "size" to size,
+            ),
+        )
+    }
+
+    override suspend fun getCommunityFeed(
+        type: CommunityFeedType,
+        lastId: Long?,
+        lastValue: String?,
+        size: Int,
+    ): Result<CommunityPostsResponse, DataError.Network> {
+        return httpClient.get(
+            route = "/community/feed/${type.apiValue}",
+            queryParameters = mapOf(
+                "lastId" to lastId,
+                "lastValue" to lastValue,
+                "size" to size,
             ),
         )
     }

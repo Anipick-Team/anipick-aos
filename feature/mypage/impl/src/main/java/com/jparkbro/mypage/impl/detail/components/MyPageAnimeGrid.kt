@@ -3,6 +3,7 @@ package com.jparkbro.mypage.impl.detail.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jparkbro.core.designsystem.component.AniPickCountLabel
@@ -45,6 +47,8 @@ internal fun MyPageAnimeGrid(
     onRetryClick: (() -> Unit)? = null,
     /** 카드 캡션 자리를 대체 - null이면 [AniPickAnimeCard] 기본(subtitle)을 그대로 쓴다. */
     cardDescription: (@Composable (Anime) -> Unit)? = null,
+    /** 개수 라벨 오른쪽 끝에 붙는 슬롯 - 정렬 드롭다운 등. */
+    headerTrailingContent: (@Composable () -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier = modifier) {
         val layout = remember(maxWidth) {
@@ -75,7 +79,14 @@ internal fun MyPageAnimeGrid(
             userScrollEnabled = !isLoading,
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                AniPickCountLabel(count = totalCount, unit = "개")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AniPickCountLabel(count = totalCount, unit = "개")
+                    headerTrailingContent?.invoke()
+                }
             }
 
             if (isLoading) {

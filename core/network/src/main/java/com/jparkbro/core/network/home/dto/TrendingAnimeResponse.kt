@@ -10,6 +10,9 @@ data class TrendingAnimeResponse(
     val rank: Int? = null,
     val coverImageUrl: String? = null,
     val isAdult: Boolean? = null,
+    val averageRating: Float? = null,
+    val genres: List<String>? = null,
+    val nextEpisode: Int? = null,
 )
 
 fun TrendingAnimeResponse.toAnime(): Anime = Anime(
@@ -18,4 +21,7 @@ fun TrendingAnimeResponse.toAnime(): Anime = Anime(
     rank = rank,
     coverImageUrl = coverImageUrl,
     isAdult = isAdult,
+    averageRating = averageRating,
+    genres = genres,
+    nextEpisode = nextEpisode,
 )

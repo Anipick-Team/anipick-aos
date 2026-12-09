@@ -3,6 +3,7 @@ package com.jparkbro.mypage.impl.detail
 import com.jparkbro.core.model.actor.Actor
 import com.jparkbro.core.model.anime.Anime
 import com.jparkbro.core.model.community.CommunityPost
+import com.jparkbro.core.model.mypage.FinishedAnimeSort
 import com.jparkbro.core.model.mypage.MyCommunityComment
 import com.jparkbro.core.model.pagination.Cursor
 import com.jparkbro.mypage.api.MyPageDetailType
@@ -13,6 +14,8 @@ data class MyPageDetailState(
     val animes: List<Anime> = emptyList(),
     val persons: List<Actor> = emptyList(),
     val myContentTab: MyContentTab = MyContentTab.POSTS,
+    /** [MyPageDetailType.Finished] 전용 정렬 기준. */
+    val finishedSort: FinishedAnimeSort = FinishedAnimeSort.LATEST,
     val posts: List<CommunityPost> = emptyList(),
     val comments: List<MyCommunityComment> = emptyList(),
     val cursor: Cursor? = null,

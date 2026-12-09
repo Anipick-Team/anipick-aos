@@ -75,7 +75,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         deepLinkViewModel.handleIntent(intent) // 콜드 스타트
-        updateViewModel.checkForUpdate()
+        // 회전·화면 모드 변경으로 다시 만들어질 때는 확인하지 않는다 (ViewModel이 떠 있던 다이얼로그를 유지)
+        if (savedInstanceState == null) updateViewModel.checkForUpdate()
 
         /** 종료 확인 콜백 */
         val callback = object : OnBackPressedCallback(true) {

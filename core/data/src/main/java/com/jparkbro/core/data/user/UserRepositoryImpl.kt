@@ -171,9 +171,11 @@ class UserRepositoryImpl(
     override suspend fun getMyPageAnimes(
         status: AnimeWatchStatus,
         lastId: Long?,
+        lastValue: String?,
         size: Int,
+        sort: String?,
     ): Result<CursorPage<Anime>, DataError.Network> {
-        return userNetworkDataSource.getMyPageAnimes(status, lastId, size).map { response ->
+        return userNetworkDataSource.getMyPageAnimes(status, lastId, lastValue, size, sort).map { response ->
             CursorPage(
                 cursor = response.cursor.toCursor(),
                 items = response.animes?.map { it.toAnime() },

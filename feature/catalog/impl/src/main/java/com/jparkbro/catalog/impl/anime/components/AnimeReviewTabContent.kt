@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jparkbro.core.designsystem.component.AniPickButton
 import com.jparkbro.core.designsystem.component.AniPickEmptyState
@@ -235,4 +238,100 @@ private fun MyReviewSummary(
             )
         }
     }
+}
+
+private val PREVIEW_MY_REVIEW = Review(
+    reviewId = 100L,
+    userId = 1L,
+    content = "작화와 연출이 정말 좋았어요. 1기보다 더 몰입해서 봤습니다.",
+    nickname = "나",
+    createdAt = "2026-08-01",
+    rating = 4.5f,
+    likeCount = 3,
+    isLiked = false,
+    isMine = true,
+    isSpoiler = false,
+)
+
+private val PREVIEW_REVIEWS = listOf(
+    Review(
+        reviewId = 1L,
+        userId = 2L,
+        content = "잔잔하지만 여운이 오래 남는 작품. 음악도 좋아요.",
+        nickname = "프리렌덕후",
+        createdAt = "2026-08-01",
+        rating = 5f,
+        likeCount = 12,
+        isLiked = true,
+        isMine = false,
+        isSpoiler = false,
+    ),
+    Review(
+        reviewId = 2L,
+        userId = 3L,
+        content = "마지막 화에서 힘멜의 회상 장면이 나올 때 울었습니다.",
+        nickname = "애니러버",
+        createdAt = "2026-07-28",
+        rating = 4f,
+        likeCount = 4,
+        isLiked = false,
+        isMine = false,
+        isSpoiler = true,
+    ),
+)
+
+@Composable
+private fun AnimeReviewTabContentPreviewTemplate(
+    myReview: Review,
+    reviews: List<Review>,
+) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        animeReviewTabContent(
+            myReview = myReview,
+            myReviewDraftRating = null,
+            reviewCount = reviews.size,
+            reviews = reviews,
+            isReviewsLoading = false,
+            isLoadingMoreReviews = false,
+            reviewSort = ReviewSort.LATEST,
+            onReviewSortChanged = {},
+            showSpoilerReviews = true,
+            onSpoilerToggle = {},
+            onWriteReviewClick = {},
+            onMyReviewRatingChange = {},
+            onMyReviewRatingChangeFinished = {},
+            onReviewLikeClick = {},
+            onReviewEditClick = {},
+            onReviewDeleteClick = {},
+            onReviewReportClick = {},
+            onReviewBlockClick = {},
+        )
+    }
+}
+
+@Composable
+@Preview(showBackground = true)
+private fun AnimeReviewTabContentPreview() {
+    AnimeReviewTabContentPreviewTemplate(
+        myReview = PREVIEW_MY_REVIEW,
+        reviews = PREVIEW_REVIEWS,
+    )
+}
+
+@Composable
+@Preview(showBackground = true)
+private fun AnimeReviewTabContentNoMyReviewPreview() {
+    AnimeReviewTabContentPreviewTemplate(
+        myReview = Review(rating = 3.5f),
+        reviews = PREVIEW_REVIEWS,
+    )
+}
+
+@Composable
+@Preview(showBackground = true)
+private fun AnimeReviewTabContentEmptyPreview() {
+    AnimeReviewTabContentPreviewTemplate(
+        myReview = Review(),
+        reviews = emptyList(),
+    )
 }

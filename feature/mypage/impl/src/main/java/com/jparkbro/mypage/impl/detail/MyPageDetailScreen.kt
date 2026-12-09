@@ -13,6 +13,7 @@ import com.jparkbro.core.designsystem.component.AniPickTitleTopAppBar
 import com.jparkbro.core.designsystem.extension.modifier.BottomEdgeShadowClearance
 import com.jparkbro.core.designsystem.theme.AniPickTheme
 import com.jparkbro.mypage.api.MyPageDetailType
+import com.jparkbro.mypage.impl.detail.components.FinishedAnimeSortDropdown
 import com.jparkbro.mypage.impl.detail.components.MyContentTabContent
 import com.jparkbro.mypage.impl.detail.components.MyPageAnimeGrid
 import com.jparkbro.mypage.impl.detail.components.MyPagePersonGrid
@@ -85,6 +86,16 @@ private fun MyPageDetailScreen(
                 } else {
                     null
                 },
+                headerTrailingContent = if (state.type == MyPageDetailType.Finished) {
+                    {
+                        FinishedAnimeSortDropdown(
+                            selected = state.finishedSort,
+                            onSortSelected = { onAction(MyPageDetailAction.OnFinishedSortSelected(it)) },
+                        )
+                    }
+                } else {
+                    null
+                },
             )
 
             MyPageDetailType.LikedPersons -> MyPagePersonGrid(
@@ -113,6 +124,15 @@ private fun MyPageDetailScreen(
 private fun MyPageDetailScreenGridPreview() {
     MyPageDetailScreen(
         state = MyPageDetailState(type = MyPageDetailType.LikedAnimes),
+        onAction = {},
+    )
+}
+
+@Composable
+@Preview(showBackground = true)
+private fun MyPageDetailScreenFinishedPreview() {
+    MyPageDetailScreen(
+        state = MyPageDetailState(type = MyPageDetailType.Finished),
         onAction = {},
     )
 }

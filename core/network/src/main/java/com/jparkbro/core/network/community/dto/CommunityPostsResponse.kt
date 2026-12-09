@@ -15,6 +15,9 @@ data class CommunityPostsResponse(
 @Serializable
 data class CommunityPostResponse(
     val postId: Long,
+    /** 피드(`/community/feed/{type}`)에서만 채워짐. */
+    val seriesId: Long? = null,
+    val seriesTitle: String? = null,
     val userId: Long? = null,
     val nickname: String? = null,
     val profileImageId: Long? = null,
@@ -31,6 +34,8 @@ data class CommunityPostResponse(
 
 fun CommunityPostResponse.toCommunityPost(): CommunityPost = CommunityPost(
     postId = postId,
+    seriesId = seriesId,
+    seriesTitle = seriesTitle,
     userId = userId,
     nickname = nickname,
     profileImageUrl = profileImageId?.toImageUrl(),

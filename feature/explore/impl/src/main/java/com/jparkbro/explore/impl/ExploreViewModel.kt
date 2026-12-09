@@ -12,6 +12,8 @@ import com.jparkbro.core.data.community.CommunityRepository
 import com.jparkbro.core.data.explore.ExploreRepository
 import com.jparkbro.core.model.anime.Anime
 import com.jparkbro.core.model.community.CommunityBoard
+import com.jparkbro.core.model.community.CommunityFeedType
+import com.jparkbro.core.model.community.CommunityPost
 import com.jparkbro.core.model.pagination.Cursor
 import com.jparkbro.core.ui.GlobalSnackbarManager
 import com.jparkbro.explore.api.ExploreEntryFilter
@@ -35,6 +37,8 @@ class ExploreViewModel(
 
     private var animesJob: Job? = null
     private var communityJob: Job? = null
+    private var loungeJob: Job? = null
+    private var feedJob: Job? = null
 
     init {
         val entryFilter = ExploreEntryFilter.consume()
@@ -44,7 +48,8 @@ class ExploreViewModel(
             fetchMetadata()
             loadAnimes(resetCursor = true)
         }
-        loadCommunityBoards(resetCursor = true)
+        loadLounge(resetCursor = true)
+        loadFeed(resetCursor = true)
 
         // 탭이 유지돼 ViewModel이 살아 있는 상태에서 들어오는 필터
         viewModelScope.launch {
@@ -122,13 +127,38 @@ class ExploreViewModel(
 
             is ExploreAction.Navigation -> Unit // Root에서 처리한다.
 
-            ExploreAction.OnCommunitySearchClick -> loadCommunityBoards(resetCursor = true)
+            ExploreAction.OnCommunitySearchClick -> {
+                val keyword = _state.value.communitySearchState.text.toString().trim().takeIf { it.isNotEmpty() }
+                _state.update { it.copy(communitySearchQuery = keyword) }
+                if (keyword != null) loadCommunityBoards(resetCursor = true) else communityJob?.cancel()
+            }
             ExploreAction.OnCommunitySearchClearClick -> {
                 _state.value.communitySearchState.clearText()
-                loadCommunityBoards(resetCursor = true)
+                communityJob?.cancel()
+                _state.update { it.copy(communitySearchQuery = null) }
             }
             ExploreAction.OnCommunityLoadMore -> loadMoreCommunity()
             ExploreAction.OnCommunityRetryClick -> loadCommunityBoards(resetCursor = true)
+
+            ExploreAction.OnLoungeLoadMore -> {
+                val current = _state.value
+                if (current.isLoungeLoading || current.isLoungeLoadingMore || current.loungeEndReached) return
+                if (current.loungeCursor == null) return
+                loadLounge(resetCursor = false)
+            }
+
+            is ExploreAction.OnFeedTypeSelected -> {
+                if (_state.value.feedType == action.type) return
+                _state.update { it.copy(feedType = action.type) }
+                loadFeed(resetCursor = true)
+            }
+            ExploreAction.OnFeedLoadMore -> {
+                val current = _state.value
+                if (current.isFeedLoading || current.isFeedLoadingMore || current.feedEndReached) return
+                if (current.feedCursor == null) return
+                loadFeed(resetCursor = false)
+            }
+            ExploreAction.OnFeedRetryClick -> loadFeed(resetCursor = true)
         }
     }
 
@@ -203,7 +233,7 @@ class ExploreViewModel(
 
             val lastId = if (resetCursor) null else current.communityCursor?.lastId
             val lastValue = if (resetCursor) null else current.communityCursor?.lastValue
-            val keyword = current.communitySearchState.text.toString().takeIf { it.isNotBlank() }
+            val keyword = current.communitySearchQuery
             // 커뮤니티 게시판 목록 API는 애니 탭과 달리 "popular"/"latest" 값을 쓴다.
             val sort = if (current.communitySort == ExploreSort.LATEST) "latest" else "popular"
 
@@ -235,6 +265,76 @@ class ExploreViewModel(
                 communityEndReached = boards.size < COMMUNITY_PAGE_SIZE,
                 isCommunityLoading = false,
                 isCommunityLoadingMore = false,
+            )
+        }
+    }
+
+    /** 오늘의 방영작 라운지 - 실패해도 섹션만 숨기고 화면 에러로 띄우지 않는다. */
+    private fun loadLounge(resetCursor: Boolean) {
+        loungeJob?.cancel()
+        loungeJob = viewModelScope.launch {
+            val current = _state.value
+            _state.update { if (resetCursor) it.copy(isLoungeLoading = true) else it.copy(isLoungeLoadingMore = true) }
+
+            communityRepository.getTodayLoungeSeries(
+                lastId = if (resetCursor) null else current.loungeCursor?.lastId,
+                size = LOUNGE_PAGE_SIZE,
+            )
+                .onSuccess { result ->
+                    val series = result.items ?: emptyList()
+                    _state.update {
+                        it.copy(
+                            loungeSeries = if (resetCursor) series else it.loungeSeries + series,
+                            loungeCursor = result.cursor,
+                            // 목록 끝이면 서버가 빈 series와 lastId=null 커서를 내려준다.
+                            loungeEndReached = series.size < LOUNGE_PAGE_SIZE || result.cursor?.lastId == null,
+                            isLoungeLoading = false,
+                            isLoungeLoadingMore = false,
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    Timber.e("오늘의 방영작 라운지 조회 실패: $error")
+                    _state.update { it.copy(isLoungeLoading = false, isLoungeLoadingMore = false) }
+                }
+        }
+    }
+
+    /** [ExploreState.feedType] 피드 게시글 - [resetCursor]가 true면 첫 페이지(피드 종류 변경 포함). */
+    private fun loadFeed(resetCursor: Boolean) {
+        feedJob?.cancel()
+        feedJob = viewModelScope.launch {
+            val current = _state.value
+            _state.update {
+                if (resetCursor) it.copy(isFeedLoading = true, isFeedLoadingMore = false, feedError = null) else it.copy(isFeedLoadingMore = true)
+            }
+
+            communityRepository.getCommunityFeed(
+                type = current.feedType,
+                lastId = if (resetCursor) null else current.feedCursor?.lastId,
+                // lastValue(최근 7일 좋아요 수)는 실시간 인기 피드만 쓴다.
+                lastValue = if (resetCursor || current.feedType != CommunityFeedType.POPULAR) null else current.feedCursor?.lastValue,
+                size = FEED_PAGE_SIZE,
+            )
+                .onSuccess { result -> applyLoadedFeedPage(result.items ?: emptyList(), result.cursor, append = !resetCursor) }
+                .onFailure { error ->
+                    val message = error.toDisplayMessage()
+                    _state.update {
+                        if (resetCursor) it.copy(isFeedLoading = false, feedError = message)
+                        else it.copy(isFeedLoadingMore = false, feedError = message)
+                    }
+                }
+        }
+    }
+
+    private fun applyLoadedFeedPage(posts: List<CommunityPost>, cursor: Cursor?, append: Boolean) {
+        _state.update {
+            it.copy(
+                feedPosts = if (append) it.feedPosts + posts else posts,
+                feedCursor = cursor,
+                feedEndReached = posts.size < FEED_PAGE_SIZE || cursor?.lastId == null,
+                isFeedLoading = false,
+                isFeedLoadingMore = false,
             )
         }
     }
@@ -309,5 +409,7 @@ class ExploreViewModel(
     companion object {
         private const val PAGE_SIZE = 18
         private const val COMMUNITY_PAGE_SIZE = 20
+        private const val LOUNGE_PAGE_SIZE = 18
+        private const val FEED_PAGE_SIZE = 20
     }
 }

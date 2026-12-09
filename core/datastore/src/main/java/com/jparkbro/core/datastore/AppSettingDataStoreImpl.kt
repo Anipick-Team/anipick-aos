@@ -9,11 +9,13 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.jparkbro.core.model.setting.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 private val Context.appSettingDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_setting_preferences")
 
 private object AppSettingKeys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
+    val UPDATE_PROMPT_DISMISSED_DATE = stringPreferencesKey("update_prompt_dismissed_date")
 }
 
 class AppSettingDataStoreImpl(
@@ -29,5 +31,16 @@ class AppSettingDataStoreImpl(
 
     override suspend fun saveThemeMode(themeMode: ThemeMode) {
         context.appSettingDataStore.edit { prefs -> prefs[AppSettingKeys.THEME_MODE] = themeMode.name }
+    }
+
+    /** `yyyy-MM-dd`로 저장한다. 형식이 깨졌으면 null(= 오늘 아직 안 미룸). */
+    override val updatePromptDismissedDate: Flow<LocalDate?> = context.appSettingDataStore.data.map { prefs ->
+        prefs[AppSettingKeys.UPDATE_PROMPT_DISMISSED_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    }
+
+    override suspend fun saveUpdatePromptDismissedDate(date: LocalDate) {
+        context.appSettingDataStore.edit { prefs ->
+            prefs[AppSettingKeys.UPDATE_PROMPT_DISMISSED_DATE] = date.toString()
+        }
     }
 }

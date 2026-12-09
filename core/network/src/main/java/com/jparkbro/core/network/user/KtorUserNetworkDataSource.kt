@@ -94,14 +94,18 @@ class KtorUserNetworkDataSource(
     override suspend fun getMyPageAnimes(
         status: AnimeWatchStatus,
         lastId: Long?,
+        lastValue: String?,
         size: Int,
+        sort: String?,
     ): Result<MyPageAnimesResponse, DataError.Network> {
         return httpClient.get(
             route = "/mypage/animes/${status.name.lowercase()}",
             queryParameters = mapOf(
                 "status" to status.name,
                 "lastId" to lastId,
+                "lastValue" to lastValue,
                 "size" to size,
+                "sort" to sort,
             ),
         )
     }

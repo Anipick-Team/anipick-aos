@@ -8,15 +8,23 @@ import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.play.core.ktx.isFlexibleUpdateAllowed
 import com.google.android.play.core.ktx.requestAppUpdateInfo
+import com.jparkbro.core.data.setting.AppSettingRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
+/**
+ * "업데이트 안내"는 하루 한 번까지만 묻는다. "나중에"를 누르면 그날 날짜를 DataStore에 저장하고 같은 날에는 띄우지 않는다.
+ * "설치 준비 완료"는 이미 다운로드된 업데이트라 앱으로 돌아올 때마다 다시 묻는다 (Play 권장).
+ */
 class UpdateViewModel(
     private val appUpdateManager: AppUpdateManager,
+    private val appSettingRepository: AppSettingRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(UpdateState())
@@ -47,8 +55,12 @@ class UpdateViewModel(
             runCatching { appUpdateManager.requestAppUpdateInfo() }
                 .onSuccess { info ->
                     val isAvailable = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
-                    if (isAvailable && info.isFlexibleUpdateAllowed) {
-                        _state.update { it.copy(appUpdate = AppUpdateUiState.UpdateAvailable(info)) }
+                    when {
+                        // 다운로드가 끝난 채로 다시 열면 업데이트 안내 대신 재시작을 묻는다
+                        info.installStatus() == InstallStatus.DOWNLOADED ->
+                            _state.update { it.copy(appUpdate = AppUpdateUiState.ReadyToInstall) }
+                        isAvailable && info.isFlexibleUpdateAllowed ->
+                            showUnlessDismissedToday(AppUpdateUiState.UpdateAvailable(info))
                     }
                 }
         }
@@ -75,9 +87,7 @@ class UpdateViewModel(
                 }
                 _state.update { it.copy(appUpdate = AppUpdateUiState.Idle) }
             }
-            UpdateAction.OnUpdateDismissed -> {
-                _state.update { it.copy(appUpdate = AppUpdateUiState.Idle) }
-            }
+            UpdateAction.OnUpdateDismissed -> dismissForToday()
             UpdateAction.OnInstallConfirmed -> {
                 viewModelScope.launch { _events.send(UpdateEvent.CompleteUpdate) }
                 _state.update { it.copy(appUpdate = AppUpdateUiState.Idle) }
@@ -85,6 +95,21 @@ class UpdateViewModel(
             UpdateAction.OnInstallDismissed -> {
                 _state.update { it.copy(appUpdate = AppUpdateUiState.Idle) }
             }
+        }
+    }
+
+    /** 오늘 "업데이트 안내"를 미룬 적이 없을 때만 띄운다. 저장값을 못 읽으면 띄운다. */
+    private suspend fun showUnlessDismissedToday(prompt: AppUpdateUiState.UpdateAvailable) {
+        val dismissedDate = runCatching { appSettingRepository.updatePromptDismissedDate.first() }.getOrNull()
+        if (dismissedDate == LocalDate.now()) return
+        _state.update { it.copy(appUpdate = prompt) }
+    }
+
+    /** "업데이트 안내"를 닫고 오늘 날짜를 저장한다. 저장에 실패해도 닫는다. */
+    private fun dismissForToday() {
+        _state.update { it.copy(appUpdate = AppUpdateUiState.Idle) }
+        viewModelScope.launch {
+            runCatching { appSettingRepository.setUpdatePromptDismissedDate(LocalDate.now()) }
         }
     }
 }

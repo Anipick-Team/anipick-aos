@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -28,16 +30,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jparkbro.core.designsystem.R
+import com.jparkbro.core.designsystem.icon.StarFilled
 import com.jparkbro.core.designsystem.theme.AniPickTheme
 import com.jparkbro.core.model.anime.Anime
 import com.jparkbro.core.model.review.Review
 import com.jparkbro.core.ui.component.AniPickAnimeCard
 import com.jparkbro.core.ui.util.objectParticleFor
+import java.util.Locale
 
 /** "오늘의 추천작" 섹션 제목
  *  [referenceAnimeTitle] 있음: 그 작품 기준 문구, 없음: [nickname] 기준 문구 */
@@ -146,6 +153,8 @@ internal fun AnimeCardRow(
     animes: List<Anime>,
     onAnimeClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    /** 별점을 내려주는 섹션(인기/추천)만 true - 값이 없으면 "-"를 그린다. false면 별점 줄을 그리지 않는다. */
+    showRating: Boolean = false,
 ) {
     LazyRow(
         modifier = modifier,
@@ -156,7 +165,65 @@ internal fun AnimeCardRow(
             AniPickAnimeCard(
                 anime = anime,
                 onClick = { anime.animeId?.let(onAnimeClick) },
+                descriptionContent = { HomeAnimeCardDescription(anime = anime, showRating = showRating) },
             )
+        }
+    }
+}
+
+/** 홈 카드 제목 아래 설명 - 장르 → 방영 예정일([Anime.subtitle]) → 다음 회차 → 별점 순으로, 있는 값만 한 줄씩 그린다.
+ *  TODO: 시안 확정 전 임시 배치 - Preview 보고 조정한다. */
+@Composable
+internal fun HomeAnimeCardDescription(anime: Anime, showRating: Boolean = false) {
+    val genres = anime.genres?.filter { it.isNotBlank() }.orEmpty()
+    val primaryColor = AniPickTheme.colors.primary
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (genres.isNotEmpty()) {
+            Text(
+                text = genres.joinToString(" "),
+                style = AniPickTheme.typography.caption2,
+                color = primaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        anime.subtitle?.let { subtitle ->
+            Text(
+                text = subtitle,
+                style = AniPickTheme.typography.caption2,
+                color = AniPickTheme.colors.textGray,
+                maxLines = 1,
+            )
+        }
+        anime.nextEpisode?.let { nextEpisode ->
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(color = primaryColor)) { append("$nextEpisode") }
+                    append("화 예정")
+                },
+                style = AniPickTheme.typography.caption2,
+                color = AniPickTheme.colors.textGray,
+                maxLines = 1,
+            )
+        }
+        if (showRating) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = StarFilled,
+                    contentDescription = null,
+                    tint = AniPickTheme.colors.point,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = anime.averageRating?.let { String.format(Locale.US, "%.1f", it) } ?: "-",
+                    style = AniPickTheme.typography.caption2,
+                    color = AniPickTheme.colors.point,
+                )
+            }
         }
     }
 }
@@ -339,5 +406,24 @@ private fun RecentReviewCardPreview() {
             nickname = "nicknamenicknamenicknamenicknamenicknamenicknamenicknamenickname",
             createdAt = "2026.08.01",
         ),
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AnimeCardRowPreview() {
+    AnimeCardRow(
+        animes = listOf(
+            // 인기 - 순위 + 별점 + 다음 회차 + 장르
+            Anime(animeId = 1L, title = "진격의 거인", rank = 1, averageRating = 4.1f, genres = listOf("액션", "스릴"), nextEpisode = 4),
+            // 추천 - 별점 + 다음 회차 + 장르
+            Anime(animeId = 2L, title = "4월은 너의 거짓말", averageRating = 4.1f, genres = listOf("학원", "로맨스"), nextEpisode = 4),
+            // 방영예정 미리보기 - 방영일 + 장르
+            Anime(animeId = 3L, title = "원펀맨 3기", subtitle = "2025. 05. 03", genres = listOf("액션")),
+            // 요일별 - 추가 값 없음(기존과 동일)
+            Anime(animeId = 4L, title = "BLEACH 천년혈전편"),
+        ),
+        onAnimeClick = {},
+        showRating = true,
     )
 }

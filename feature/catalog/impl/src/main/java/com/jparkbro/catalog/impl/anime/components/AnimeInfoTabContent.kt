@@ -1,5 +1,7 @@
 package com.jparkbro.catalog.impl.anime.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,10 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -47,6 +48,7 @@ import com.jparkbro.core.designsystem.component.AniPickAnimatedChevronIcon
 import com.jparkbro.core.designsystem.component.AniPickGenreTag
 import com.jparkbro.core.designsystem.component.AniPickSectionDivider
 import com.jparkbro.core.designsystem.component.AniPickShimmerBox
+import com.jparkbro.core.designsystem.component.AniPickUnderlinedText
 import com.jparkbro.core.designsystem.icon.ChevronDown
 import com.jparkbro.core.designsystem.icon.ChevronUp
 import com.jparkbro.core.designsystem.theme.AniPickTheme
@@ -79,6 +81,8 @@ internal fun LazyListScope.animeInfoTabContent(
     onRecommendationMoreClick: () -> Unit,
     onAnimeClick: (Long) -> Unit,
     onStudioClick: (Long) -> Unit,
+    onOttWatchClick: (AnimeOtt) -> Unit,
+    onOttErrorReportClick: () -> Unit,
 ) {
     if (!detail.description.isNullOrBlank()) {
         item {
@@ -185,35 +189,28 @@ internal fun LazyListScope.animeInfoTabContent(
                             color = AniPickTheme.colors.textGray,
                         )
                     } else {
-                        val primaryColor = AniPickTheme.colors.primary
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             studios.forEach { studio ->
-                                Text(
+                                AniPickUnderlinedText(
                                     text = studio.name ?: "-",
-                                    style = AniPickTheme.typography.caption1,
-                                    color = primaryColor,
-                                    modifier = Modifier
-                                        .clickable { onStudioClick(studio.studioId) }
-                                        .drawBehind {
-                                            val strokeWidth = 1.dp.toPx()
-                                            val y = size.height - strokeWidth / 2
-                                            drawLine(
-                                                color = primaryColor,
-                                                start = Offset(0f, y),
-                                                end = Offset(size.width, y),
-                                                strokeWidth = strokeWidth,
-                                            )
-                                        },
+                                    onClick = { onStudioClick(studio.studioId) },
                                 )
                             }
                         }
                     }
                 }
             }
+
+            // TODO: detail/info 응답에 OTT 목록이 없어 섹션을 잠시 숨긴다 - API가 생기면 주석을 풀고 PREVIEW_OTTS를 응답 값으로 바꾼다.
+            // AnimeOttSection(
+            //     otts = PREVIEW_OTTS,
+            //     onWatchClick = onOttWatchClick,
+            //     onErrorReportClick = onOttErrorReportClick,
+            // )
 
             if (cast.isNotEmpty()) {
                 AnimeInfoSection(title = "캐릭터 / 성우진", onMoreClick = onCastMoreClick) {
@@ -297,6 +294,19 @@ internal fun LazyListScope.animeInfoTabSkeleton() {
                 AnimeInfoRowSkeleton(label = "제작사", valueWidth = 100.dp)
             }
 
+            // TODO: OTT 섹션과 함께 숨김 - OTT API가 생기면 주석을 푼다.
+            // Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            //     AnimeOttSectionHeader(onErrorReportClick = {}, enabled = false)
+            //     Column(
+            //         modifier = Modifier.padding(horizontal = 20.dp),
+            //         verticalArrangement = Arrangement.spacedBy(OTT_ROW_SPACING),
+            //     ) {
+            //         repeat(ANIME_INFO_SKELETON_ITEM_COUNT) {
+            //             AniPickShimmerBox(modifier = Modifier.fillMaxWidth().height(OTT_ROW_HEIGHT))
+            //         }
+            //     }
+            // }
+
             AnimeInfoSection(title = "캐릭터 / 성우진", onMoreClick = {}, enabled = false) {
                 items(ANIME_INFO_SKELETON_ITEM_COUNT) {
                     AniPickCastPairCardSkeleton(cardWidth = 100.dp)
@@ -362,6 +372,120 @@ private fun AnimeInfoRow(label: String, value: String, modifier: Modifier = Modi
 private fun AnimeInfoRowSkeleton(label: String, valueWidth: Dp, modifier: Modifier = Modifier) {
     AnimeInfoRow(label = label, modifier = modifier) {
         AniPickShimmerBox(modifier = Modifier.width(valueWidth).height(14.dp))
+    }
+}
+
+/** 시청 가능한 OTT - 표시 이름과 로고. 서버 OTT 데이터가 생기면 매핑 기준이 된다. */
+internal enum class AnimeOtt(val displayName: String, @DrawableRes val iconRes: Int) {
+    LAFTEL("라프텔", R.drawable.ic_ott_laftel),
+    NETFLIX("넷플릭스", R.drawable.ic_ott_netflix),
+    TVING("티빙", R.drawable.ic_ott_tving),
+    WAVVE("웨이브", R.drawable.ic_ott_wavve),
+    WATCHA("왓챠", R.drawable.ic_ott_watcha),
+    COUPANG_PLAY("쿠팡플레이", R.drawable.ic_ott_coupang_play),
+    DISNEY_PLUS("디즈니+", R.drawable.ic_ott_disney_plus),
+    CRUNCHYROLL("크런치롤", R.drawable.ic_ott_crunchyroll),
+}
+
+// TODO: OTT API가 생기면 제거하고 detail 데이터로 교체
+private val PREVIEW_OTTS = listOf(AnimeOtt.LAFTEL, AnimeOtt.NETFLIX, AnimeOtt.TVING)
+
+private val OTT_ROW_SPACING = 8.dp
+private val OTT_ROW_HEIGHT = 38.dp
+
+/** "시청 가능한 OTT" 섹션 - 제목 오른쪽에 화살표 대신 "오류 제보하기"를 둔다. */
+@Composable
+private fun AnimeOttSection(
+    otts: List<AnimeOtt>,
+    onWatchClick: (AnimeOtt) -> Unit,
+    onErrorReportClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AnimeOttSectionHeader(onErrorReportClick = onErrorReportClick)
+        if (otts.isEmpty()) {
+            Text(
+                text = "시청 가능한 OTT가 없어요.",
+                style = AniPickTheme.typography.body2,
+                color = AniPickTheme.colors.black,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .background(AniPickTheme.colors.lightGray, RoundedCornerShape(12.dp))
+                    .padding(vertical = 20.dp),
+            )
+        } else {
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(OTT_ROW_SPACING),
+            ) {
+                otts.forEach { ott ->
+                    AnimeOttRow(ott = ott, onWatchClick = { onWatchClick(ott) })
+                }
+            }
+        }
+    }
+}
+
+/** OTT 한 줄 - 왼쪽 로고+이름, 오른쪽 끝 "보러가기". */
+@Composable
+private fun AnimeOttRow(
+    ott: AnimeOtt,
+    onWatchClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(AniPickTheme.colors.backgroundGray, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painter = painterResource(ott.iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = ott.displayName,
+                style = AniPickTheme.typography.body2,
+                color = AniPickTheme.colors.black,
+            )
+        }
+        AniPickUnderlinedText(text = "보러가기", onClick = onWatchClick)
+    }
+}
+
+@Composable
+private fun AnimeOttSectionHeader(
+    onErrorReportClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "시청 가능한 OTT",
+            style = AniPickTheme.typography.h3,
+            color = AniPickTheme.colors.black,
+        )
+        Text(
+            text = "오류 제보하기",
+            style = AniPickTheme.typography.caption2,
+            color = AniPickTheme.colors.textGray,
+            modifier = Modifier.clickable(enabled = enabled, onClick = onErrorReportClick),
+        )
     }
 }
 
@@ -438,6 +562,8 @@ private fun AnimeInfoTabContentPreview() {
             onRecommendationMoreClick = {},
             onAnimeClick = {},
             onStudioClick = {},
+            onOttWatchClick = {},
+            onOttErrorReportClick = {},
         )
     }
 }
@@ -448,4 +574,10 @@ private fun AnimeInfoTabSkeletonPreview() {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         animeInfoTabSkeleton()
     }
+}
+
+@Composable
+@Preview(showBackground = true)
+private fun AnimeOttSectionEmptyPreview() {
+    AnimeOttSection(otts = emptyList(), onWatchClick = {}, onErrorReportClick = {})
 }

@@ -34,6 +34,7 @@ fun EntryProviderScope<NavKey>.exploreEntry(
                     )
                 }
             },
+            onNavigateToCommunityPost = { postId -> navigator.navigate(CommunityNavKey.Detail(postId)) },
         )
     }
 }

@@ -72,7 +72,16 @@ internal fun ColumnScope.ExploreTabContent(
             }
         }
 
-        ExploreTab.COMMUNITY -> {
+        // 검색어를 확정하기 전엔 커뮤니티 홈(라운지 + 피드), 확정하면 기존 게시판 검색 결과 목록.
+        ExploreTab.COMMUNITY -> if (state.communitySearchQuery == null) {
+            ExploreCommunityHome(
+                state = state,
+                onAction = onAction,
+                modifier = Modifier
+                    .weight(1f)
+                    .nestedScroll(nestedScrollConnection),
+            )
+        } else {
             val communityListState = rememberLazyListState()
             LoadMoreEffect(state = communityListState, onLoadMore = { onAction(ExploreAction.OnCommunityLoadMore) })
 
@@ -92,7 +101,7 @@ internal fun ColumnScope.ExploreTabContent(
                 }
             } else if (state.communityBoards.isEmpty()) {
                 AniPickEmptyState(
-                    message = state.communityError ?: "표시할 커뮤니티가 없습니다.",
+                    message = state.communityError ?: "검색 결과가 없어요.",
                     onRetryClick = state.communityError?.let { { onAction(ExploreAction.OnCommunityRetryClick) } },
                     modifier = Modifier
                         .weight(1f)

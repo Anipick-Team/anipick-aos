@@ -93,6 +93,12 @@ class MyPageDetailViewModel(
                 load(resetCursor = true)
             }
 
+            is MyPageDetailAction.OnFinishedSortSelected -> {
+                if (_state.value.finishedSort == action.sort) return
+                _state.update { it.copy(finishedSort = action.sort) }
+                load(resetCursor = true)
+            }
+
             MyPageDetailAction.OnLoadMore -> loadMore()
             MyPageDetailAction.OnRetryClick -> load(resetCursor = true)
 
@@ -146,14 +152,22 @@ class MyPageDetailViewModel(
     }
 
     private suspend fun loadAnimesByStatus(status: AnimeWatchStatus, lastId: Long?, resetCursor: Boolean) {
-        userRepository.getMyPageAnimes(status = status, lastId = lastId, size = PAGE_SIZE)
+        val isFinished = status == AnimeWatchStatus.FINISHED
+        userRepository.getMyPageAnimes(
+            status = status,
+            lastId = lastId,
+            lastValue = if (resetCursor || !isFinished) null else _state.value.cursor?.lastValue,
+            size = PAGE_SIZE,
+            sort = if (isFinished) _state.value.finishedSort.apiValue else null,
+        )
             .onSuccess { result ->
                 _state.update {
                     it.copy(
                         animes = if (resetCursor) result.items ?: emptyList() else it.animes + (result.items ?: emptyList()),
                         totalCount = result.count ?: it.totalCount,
                         cursor = result.cursor,
-                        endReached = (result.items?.size ?: 0) < PAGE_SIZE,
+                        // 목록 끝이면 서버가 빈 animes와 lastId=null 커서를 내려준다.
+                        endReached = (result.items?.size ?: 0) < PAGE_SIZE || result.cursor?.lastId == null,
                         isLoading = false,
                         isLoadingMore = false,
                     )

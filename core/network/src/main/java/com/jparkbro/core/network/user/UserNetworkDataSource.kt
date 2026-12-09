@@ -44,11 +44,14 @@ interface UserNetworkDataSource {
     /** 애니 보기 상태 삭제 - `DELETE /users/{animeId}/status`. */
     suspend fun deleteAnimeStatus(animeId: Long): Result<Unit, DataError.Network>
 
-    /** 마이페이지 보기 상태별 애니 목록 - `GET /mypage/animes/{watchlist|watching|finished}`. */
+    /** 마이페이지 보기 상태별 애니 목록 - `GET /mypage/animes/{watchlist|watching|finished}`.
+     *  [sort]/[lastValue]는 finished만 받는다 - 다음 페이지는 직전 응답 cursor의 lastId/lastValue를 그대로 넘긴다. */
     suspend fun getMyPageAnimes(
         status: AnimeWatchStatus,
         lastId: Long? = null,
+        lastValue: String? = null,
         size: Int = 18,
+        sort: String? = null,
     ): Result<MyPageAnimesResponse, DataError.Network>
 
     /** 마이페이지 "평가한 애니" 목록 - `GET /mypage/animes/rated`. */
