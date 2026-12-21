@@ -1,6 +1,5 @@
 package com.jparkbro.explore.impl
 
-import com.jparkbro.core.model.community.CommunityBoard
 import com.jparkbro.core.model.community.CommunityFeedType
 import com.jparkbro.core.model.community.CommunityLoungeSeries
 import com.jparkbro.core.model.metadata.FilterType
@@ -32,11 +31,6 @@ sealed interface ExploreAction {
     data object OnMetadataRetryClick : ExploreAction
     data object OnSearchClick : Navigation
     data class OnAnimeClick(val animeId: Long) : Navigation
-    data object OnCommunitySearchClick : ExploreAction
-    data object OnCommunitySearchClearClick : ExploreAction
-    data class OnCommunityBoardClick(val board: CommunityBoard) : Navigation
-    data object OnCommunityLoadMore : ExploreAction
-    data object OnCommunityRetryClick : ExploreAction
     data class OnLoungeSeriesClick(val series: CommunityLoungeSeries) : Navigation
     data object OnLoungeLoadMore : ExploreAction
     data class OnFeedTypeSelected(val type: CommunityFeedType) : ExploreAction

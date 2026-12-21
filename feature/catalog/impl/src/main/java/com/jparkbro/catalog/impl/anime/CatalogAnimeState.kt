@@ -22,9 +22,11 @@ data class CatalogAnimeState(
 
     // 리뷰 탭 - 화면 진입 시 [작품정보] 탭과 함께 바로 로딩된다.
     val myReview: Review = Review(),
-    /** 별점 드래그 중인 값 - null이면 드래그 중이 아니라는 뜻이라 [myReview]의 확정된 값을 보여준다.
-     *  API 성공 전까지는 [myReview]를 건드리지 않는다 - "상세 리뷰 작성하기" 활성화 여부가 [myReview]를 보기 때문. */
+    /** 드래그로 고른 아직 저장 전인 별점 - null이면 고른 값이 없어 [myReview]의 확정된 값을 보여준다.
+     *  "별점 남기기"를 눌러 API가 성공해야 [myReview]에 반영된다 - "상세 리뷰 작성하기" 활성화 여부가 [myReview]를 보기 때문. */
     val myReviewDraftRating: Float? = null,
+    /** "별점 남기기" API 호출 중 - 중복 호출을 막는다. */
+    val isMyReviewRatingSubmitting: Boolean = false,
     val reviewSort: ReviewSort = ReviewSort.LATEST,
     /** true면 스포일러로 표시된 리뷰도 함께 보여준다 - 기본은 숨김. */
     val showSpoilerReviews: Boolean = false,

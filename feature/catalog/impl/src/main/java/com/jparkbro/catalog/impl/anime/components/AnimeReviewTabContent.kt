@@ -27,15 +27,18 @@ import com.jparkbro.core.designsystem.component.AniPickRatingBox
 import com.jparkbro.core.designsystem.component.AniPickSectionDivider
 import com.jparkbro.core.designsystem.component.AniPickSwitch
 import com.jparkbro.core.designsystem.theme.AniPickTheme
+import com.jparkbro.core.model.anime.GlobalRating
 import com.jparkbro.core.model.review.Review
 import com.jparkbro.core.model.review.ReviewSort
 import com.jparkbro.core.ui.component.AniPickReviewCard
 import com.jparkbro.core.ui.component.AniPickReviewSortDropdown
 
-/** "리뷰" 탭 콘텐츠 - 필터(스포일러 포함 여부)/정렬 헤더 + 목록. */
+/** "리뷰" 탭 콘텐츠 - 글로벌 평점 + 내 리뷰 + 필터(스포일러 포함 여부)/정렬 헤더 + 목록. */
 internal fun LazyListScope.animeReviewTabContent(
+    globalRatings: List<GlobalRating>,
     myReview: Review,
     myReviewDraftRating: Float?,
+    isMyReviewRatingSubmitting: Boolean,
     reviewCount: Int,
     reviews: List<Review>,
     isReviewsLoading: Boolean,
@@ -46,7 +49,7 @@ internal fun LazyListScope.animeReviewTabContent(
     onSpoilerToggle: (Boolean) -> Unit,
     onWriteReviewClick: () -> Unit,
     onMyReviewRatingChange: (Float) -> Unit,
-    onMyReviewRatingChangeFinished: () -> Unit,
+    onMyReviewRatingSubmitClick: () -> Unit,
     onReviewLikeClick: (Long) -> Unit,
     onReviewEditClick: () -> Unit,
     onReviewDeleteClick: (Long) -> Unit,
@@ -54,15 +57,19 @@ internal fun LazyListScope.animeReviewTabContent(
     onReviewBlockClick: (Long) -> Unit,
 ) {
     item {
-        MyReviewSummary(
+        AnimeGlobalRatingSection(
+            ratings = globalRatings,
+            modifier = Modifier.padding(top = 20.dp),
+        )
+    }
+    item {
+        MyRatingSummary(
             review = myReview,
             draftRating = myReviewDraftRating,
-            onWriteReviewClick = onWriteReviewClick,
+            isSubmitting = isMyReviewRatingSubmitting,
             onRatingChange = onMyReviewRatingChange,
-            onRatingChangeFinished = onMyReviewRatingChangeFinished,
-            onLikeClick = { myReview.reviewId?.let(onReviewLikeClick) },
-            onEditClick = onReviewEditClick,
-            onDeleteClick = { myReview.reviewId?.let(onReviewDeleteClick) },
+            onSubmitClick = onMyReviewRatingSubmitClick,
+            onWriteReviewClick = onWriteReviewClick,
         )
     }
     // 구분선은 패딩 없는 별도 item으로 분리
@@ -108,6 +115,25 @@ internal fun LazyListScope.animeReviewTabContent(
                     onCheckedChange = onSpoilerToggle,
                 )
             }
+        }
+    }
+
+    // 상세 리뷰를 썼으면 목록 맨 위에 내 리뷰를 한 번 더 보여준다.
+    if (myReview.content != null) {
+        item {
+            AniPickReviewCard(
+                review = myReview,
+                showAnimeHeader = false,
+                title = "내 리뷰",
+                onLikeClick = { myReview.reviewId?.let(onReviewLikeClick) },
+                onEditClick = onReviewEditClick,
+                onDeleteClick = { myReview.reviewId?.let(onReviewDeleteClick) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AniPickTheme.colors.white)
+                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
+                    .border(width = 2.dp, color = AniPickTheme.colors.lightGray, shape = RoundedCornerShape(8.dp)),
+            )
         }
     }
 
@@ -179,62 +205,51 @@ internal fun LazyListScope.animeReviewTabContent(
     }
 }
 
-/** 내 리뷰 요약 - 아직 상세 리뷰(content)를 안 썼으면 별점 입력 + 작성 유도, 이미 썼으면 [AniPickReviewCard]로 그대로 보여준다. */
+/** 내 별점 입력 - 별점 박스 아래 "별점 남기기"(누를 때만 저장 API 호출) + 상세 리뷰 작성/수정 버튼.
+ *  상세 리뷰를 이미 썼어도 이 영역은 그대로 두고, 리뷰 카드는 아래 리뷰 목록 맨 위에 따로 보여준다. */
 @Composable
-private fun MyReviewSummary(
+private fun MyRatingSummary(
     review: Review,
     draftRating: Float?,
-    onWriteReviewClick: () -> Unit,
+    isSubmitting: Boolean,
     onRatingChange: (Float) -> Unit,
-    onRatingChangeFinished: () -> Unit,
-    onLikeClick: () -> Unit,
-    onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit,
+    onSubmitClick: () -> Unit,
+    onWriteReviewClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (review.content != null) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .background(AniPickTheme.colors.white)
-                .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    val savedRating = review.rating ?: 0f
+    // 저장된 값과 달라야 남길 수 있다. 리뷰가 없는데 0점이면 부를 API가 없어 막는다.
+    val canSubmit = draftRating != null &&
+        draftRating != savedRating &&
+        !(review.reviewId == null && draftRating <= 0f)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        AniPickRatingBox(
+            rating = draftRating ?: review.rating,
+            onRatingChange = onRatingChange,
+            horizontal = true,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = "내 리뷰",
-                style = AniPickTheme.typography.h3,
-                color = AniPickTheme.colors.black,
-            )
-            AniPickReviewCard(
-                review = review,
-                showAnimeHeader = false,
-                showProfile = false,
-                ratingAlignedToStart = true,
-                onLikeClick = onLikeClick,
-                onEditClick = onEditClick,
-                onDeleteClick = onDeleteClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(width = 2.dp, color = AniPickTheme.colors.lightGray, shape = RoundedCornerShape(8.dp)),
-            )
-        }
-    } else {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            AniPickRatingBox(
-                rating = draftRating ?: review.rating,
-                onRatingChange = onRatingChange,
-                onRatingChangeFinished = onRatingChangeFinished,
+            AniPickButton(
+                text = "별점 남기기",
+                onClick = onSubmitClick,
+                modifier = Modifier.weight(1f),
+                enabled = canSubmit,
+                isLoading = isSubmitting,
             )
             AniPickButton(
-                text = "상세 리뷰 작성하기",
+                text = if (review.content != null) "수정하기" else "상세 리뷰 작성하기",
                 onClick = onWriteReviewClick,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = (review.rating ?: 0f) > 0f
+                modifier = Modifier.weight(1f),
+                enabled = savedRating > 0f,
             )
         }
     }
@@ -287,8 +302,16 @@ private fun AnimeReviewTabContentPreviewTemplate(
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         animeReviewTabContent(
+            globalRatings = listOf(
+                GlobalRating(sourceKey = "imdb", score = 8.6, maxScore = 10.0),
+                GlobalRating(sourceKey = "myanimelist", score = 8.55, maxScore = 10.0),
+                GlobalRating(sourceKey = "anilist", score = 8.4, maxScore = 10.0),
+                GlobalRating(sourceKey = "ann", score = null, maxScore = null),
+                GlobalRating(sourceKey = "laftel", score = null, maxScore = null),
+            ),
             myReview = myReview,
             myReviewDraftRating = null,
+            isMyReviewRatingSubmitting = false,
             reviewCount = reviews.size,
             reviews = reviews,
             isReviewsLoading = false,
@@ -299,7 +322,7 @@ private fun AnimeReviewTabContentPreviewTemplate(
             onSpoilerToggle = {},
             onWriteReviewClick = {},
             onMyReviewRatingChange = {},
-            onMyReviewRatingChangeFinished = {},
+            onMyReviewRatingSubmitClick = {},
             onReviewLikeClick = {},
             onReviewEditClick = {},
             onReviewDeleteClick = {},

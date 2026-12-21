@@ -1,6 +1,8 @@
 package com.jparkbro.core.network.anime.dto
 
 import com.jparkbro.core.model.anime.AnimeDetail
+import com.jparkbro.core.model.anime.AnimeOtt
+import com.jparkbro.core.model.anime.GlobalRating
 import com.jparkbro.core.model.anime.YearSeasonRanking
 import com.jparkbro.core.model.metadata.Genre
 import com.jparkbro.core.model.studio.Studio
@@ -36,6 +38,10 @@ data class AnimeDetailResponse(
     val metric: String? = null,
     /** [metric] 상태로 체크한 전체 사용자 수 - 미노출이면 null. */
     val count: Long? = null,
+    /** OTT 목록 - 고정 순서로 전부 내려오고, 링크가 없는 OTT는 linkUrl만 null. */
+    val otts: List<AnimeOttResponse>? = null,
+    /** 외부 평점 목록 - 고정 순서로 전부 내려오고, 유효한 점수가 없으면 score·maxScore가 null. */
+    val globalRatings: List<GlobalRatingResponse>? = null,
 )
 
 @Serializable
@@ -49,6 +55,19 @@ data class YearSeasonRankingResponse(
 data class AnimeDetailStudioResponse(
     val studioId: Long,
     val name: String? = null,
+)
+
+@Serializable
+data class AnimeOttResponse(
+    val domainKey: String,
+    val linkUrl: String? = null,
+)
+
+@Serializable
+data class GlobalRatingResponse(
+    val sourceKey: String,
+    val score: Double? = null,
+    val maxScore: Double? = null,
 )
 
 fun AnimeDetailResponse.toAnimeDetail(): AnimeDetail = AnimeDetail(
@@ -74,4 +93,6 @@ fun AnimeDetailResponse.toAnimeDetail(): AnimeDetail = AnimeDetail(
     socialPhase = socialPhase,
     metric = metric,
     count = count,
+    otts = otts?.map { AnimeOtt(domainKey = it.domainKey, linkUrl = it.linkUrl) },
+    globalRatings = globalRatings?.map { GlobalRating(sourceKey = it.sourceKey, score = it.score, maxScore = it.maxScore) },
 )

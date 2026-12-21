@@ -12,6 +12,8 @@ sealed interface CatalogAnimeAction {
     data object OnShareClick : Navigation
     data object OnLikeClick : CatalogAnimeAction
     data class OnStudioClick(val studioId: Long) : Navigation
+    data class OnOttWatchClick(val linkUrl: String) : Navigation
+    data object OnOttErrorReportClick : Navigation
     data class OnWatchStatusClick(val status: String) : CatalogAnimeAction
     data class OnTabChanged(val tab: CatalogAnimeTab) : CatalogAnimeAction
     data class OnReviewSortChanged(val sort: ReviewSort) : CatalogAnimeAction
@@ -21,7 +23,7 @@ sealed interface CatalogAnimeAction {
     data object OnCreateCommunityDialogDismiss : CatalogAnimeAction
     data object OnCreateCommunityConfirm : Navigation
     data class OnMyReviewRatingChange(val rating: Float) : CatalogAnimeAction
-    data object OnMyReviewRatingChangeFinished : CatalogAnimeAction
+    data object OnMyReviewRatingSubmitClick : CatalogAnimeAction
     data class OnReviewLikeClick(val reviewId: Long) : CatalogAnimeAction
     data class OnReviewReportClick(val reviewId: Long) : CatalogAnimeAction
     data class OnReviewReportCategorySelect(val category: ReportCategory) : CatalogAnimeAction

@@ -7,8 +7,6 @@ import com.jparkbro.core.model.report.ReportCategory
 import com.jparkbro.core.model.report.ReportTargetType
 import com.jparkbro.core.network.community.dto.CommunityBoardResponse
 import com.jparkbro.core.network.community.dto.CommunityCommentsResponse
-import com.jparkbro.core.network.community.dto.CommunityExploreBoardsRequest
-import com.jparkbro.core.network.community.dto.CommunityExploreBoardsResponse
 import com.jparkbro.core.network.community.dto.CommunityLoungeTodayResponse
 import com.jparkbro.core.network.community.dto.CommunityPostDetailResponse
 import com.jparkbro.core.network.community.dto.CommunityPostsRequest
@@ -32,21 +30,6 @@ class KtorCommunityNetworkDataSource(
 
     override suspend fun getCommunityBoardByAnime(animeId: Long): Result<CommunityBoardResponse, DataError.Network> {
         return httpClient.get(route = "/community/boards/by-anime/$animeId")
-    }
-
-    override suspend fun getExploreCommunityBoards(
-        request: CommunityExploreBoardsRequest,
-    ): Result<CommunityExploreBoardsResponse, DataError.Network> {
-        return httpClient.get(
-            route = "/community/explore/boards",
-            queryParameters = mapOf(
-                "sort" to request.sort,
-                "keyword" to request.keyword,
-                "lastId" to request.lastId,
-                "lastValue" to request.lastValue,
-                "size" to request.size,
-            ),
-        )
     }
 
     override suspend fun getTodayLoungeSeries(

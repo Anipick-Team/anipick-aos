@@ -65,7 +65,7 @@ class CatalogAnimeViewModel(
             is CatalogAnimeAction.OnMyReviewRatingChange -> {
                 _state.update { it.copy(myReviewDraftRating = action.rating) }
             }
-            CatalogAnimeAction.OnMyReviewRatingChangeFinished -> submitMyReviewRating()
+            CatalogAnimeAction.OnMyReviewRatingSubmitClick -> submitMyReviewRating()
             is CatalogAnimeAction.OnReviewLikeClick -> toggleReviewLike(action.reviewId)
             is CatalogAnimeAction.OnReviewReportClick -> _state.update { it.copy(reportTargetReviewId = action.reviewId) }
             is CatalogAnimeAction.OnReviewReportCategorySelect -> _state.update { it.copy(reportCategory = action.category) }
@@ -194,13 +194,14 @@ class CatalogAnimeViewModel(
         }
     }
 
-    /** 내 리뷰 별점 저장 - 아직 리뷰가 없으면(`reviewId == null`) `createRating`(POST /rating/{animeId}/animes,
+    /** "별점 남기기" 클릭 시 내 리뷰 별점 저장 - 드래그만으로는 호출하지 않는다. 아직 리뷰가 없으면(`reviewId == null`) `createRating`(POST /rating/{animeId}/animes,
      *  최초 등록), 이미 있는데 0f로 내리면 `deleteRating`(DELETE /rating/{reviewId}/animes, 삭제), 그 외
      *  이미 있으면 `updateRating`(PATCH /rating/{reviewId}/animes, 수정)로 분기한다. 리뷰도 없는데 0f면
      *  부를 API가 없어 그냥 드래그 값만 지운다. 성공해야 [CatalogAnimeState.myReview]에 반영된다
      *  ("상세 리뷰 작성하기" 활성화 여부가 이 값을 본다). 실패하면 스낵바 + 서버 값으로 재조회(드래그 이전 값으로 되돌아간다). */
     private fun submitMyReviewRating() {
         val current = _state.value
+        if (current.isMyReviewRatingSubmitting) return
         val rating = current.myReviewDraftRating ?: return
         val reviewId = current.myReview.reviewId
         val isDelete = reviewId != null && rating <= 0f
@@ -210,6 +211,7 @@ class CatalogAnimeViewModel(
             return
         }
 
+        _state.update { it.copy(isMyReviewRatingSubmitting = true) }
         viewModelScope.launch {
             val result = when {
                 reviewId == null -> ratingRepository.createRating(current.animeId, rating)
@@ -223,6 +225,7 @@ class CatalogAnimeViewModel(
                     _state.update {
                         it.copy(
                             myReviewDraftRating = null,
+                            isMyReviewRatingSubmitting = false,
                             myReview = it.myReview.copy(rating = if (isDelete) null else rating),
                         )
                     }
@@ -240,7 +243,7 @@ class CatalogAnimeViewModel(
                 }
                 .onFailure { error ->
                     globalSnackbarManager.showSnackbar(error.toDisplayMessage())
-                    _state.update { it.copy(myReviewDraftRating = null) }
+                    _state.update { it.copy(myReviewDraftRating = null, isMyReviewRatingSubmitting = false) }
                     loadMyReview()
                 }
         }

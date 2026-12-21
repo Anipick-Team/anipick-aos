@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jparkbro.core.designsystem.component.AniPickFilterChip
-import com.jparkbro.core.designsystem.component.AniPickSearchTextField
 import com.jparkbro.core.designsystem.component.AniPickSecondaryTabRow
 import com.jparkbro.core.designsystem.component.AniPickSectionDivider
 import com.jparkbro.core.designsystem.model.AniPickTabItem
@@ -43,96 +42,78 @@ internal fun ExploreFilterHeader(
             onTabClick = { index -> onAction(ExploreAction.OnTabSelected(ExploreTab.entries[index])) },
             modifier = Modifier.padding(start = 20.dp, end = 20.dp),
         )
-        Column(
-            modifier = Modifier.padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            when (state.tab) {
-                ExploreTab.ANIME -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
+        // 커뮤니티 탭은 탭 행만 둔다 - 필터·정렬 영역은 작품 탐색 탭에만 있다.
+        if (state.tab == ExploreTab.ANIME) {
+            Column(
+                modifier = Modifier.padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AniPickFilterChip(
+                        text = "년도/분기",
+                        isSelected = state.year != null,
+                        isExpanded = state.activeFilterSheet == FilterType.YEAR,
+                        onClick = { onAction(ExploreAction.OnFilterChipClick(FilterType.YEAR)) },
+                    )
+                    AniPickFilterChip(
+                        text = "장르",
+                        isSelected = state.genres.isNotEmpty(),
+                        isExpanded = state.activeFilterSheet == FilterType.GENRE,
+                        onClick = { onAction(ExploreAction.OnFilterChipClick(FilterType.GENRE)) },
+                    )
+                    AniPickFilterChip(
+                        text = "타입",
+                        isSelected = state.type != null,
+                        isExpanded = state.activeFilterSheet == FilterType.TYPE,
+                        onClick = { onAction(ExploreAction.OnFilterChipClick(FilterType.TYPE)) },
+                    )
+                }
+                AniPickSectionDivider()
+                if (state.hasActiveFilters) {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        AniPickFilterChip(
-                            text = "년도/분기",
-                            isSelected = state.year != null,
-                            isExpanded = state.activeFilterSheet == FilterType.YEAR,
-                            onClick = { onAction(ExploreAction.OnFilterChipClick(FilterType.YEAR)) },
-                        )
-                        AniPickFilterChip(
-                            text = "장르",
-                            isSelected = state.genres.isNotEmpty(),
-                            isExpanded = state.activeFilterSheet == FilterType.GENRE,
-                            onClick = { onAction(ExploreAction.OnFilterChipClick(FilterType.GENRE)) },
-                        )
-                        AniPickFilterChip(
-                            text = "타입",
-                            isSelected = state.type != null,
-                            isExpanded = state.activeFilterSheet == FilterType.TYPE,
-                            onClick = { onAction(ExploreAction.OnFilterChipClick(FilterType.TYPE)) },
-                        )
-                    }
-                    AniPickSectionDivider()
-                    if (state.hasActiveFilters) {
-                        LazyRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            state.year?.let { year ->
-                                item(key = "year") {
-                                    RemovableFilterChip(
-                                        text = "$year",
-                                        onRemove = { onAction(ExploreAction.OnYearFilterRemove) },
-                                    )
-                                }
-                            }
-                            state.season?.let { season ->
-                                item(key = "season") {
-                                    RemovableFilterChip(
-                                        text = season.name ?: "-",
-                                        onRemove = { onAction(ExploreAction.OnSeasonFilterRemove) },
-                                    )
-                                }
-                            }
-                            items(state.genres, key = { it.id }) { genre ->
+                        state.year?.let { year ->
+                            item(key = "year") {
                                 RemovableFilterChip(
-                                    text = genre.name ?: "-",
-                                    onRemove = { onAction(ExploreAction.OnGenreFilterRemove(genre)) },
+                                    text = "$year",
+                                    onRemove = { onAction(ExploreAction.OnYearFilterRemove) },
                                 )
                             }
-                            state.type?.let { type ->
-                                item(key = "type") {
-                                    RemovableFilterChip(
-                                        text = type,
-                                        onRemove = { onAction(ExploreAction.OnTypeFilterRemove) },
-                                    )
-                                }
+                        }
+                        state.season?.let { season ->
+                            item(key = "season") {
+                                RemovableFilterChip(
+                                    text = season.name ?: "-",
+                                    onRemove = { onAction(ExploreAction.OnSeasonFilterRemove) },
+                                )
                             }
                         }
-                        AniPickSectionDivider()
+                        items(state.genres, key = { it.id }) { genre ->
+                            RemovableFilterChip(
+                                text = genre.name ?: "-",
+                                onRemove = { onAction(ExploreAction.OnGenreFilterRemove(genre)) },
+                            )
+                        }
+                        state.type?.let { type ->
+                            item(key = "type") {
+                                RemovableFilterChip(
+                                    text = type,
+                                    onRemove = { onAction(ExploreAction.OnTypeFilterRemove) },
+                                )
+                            }
+                        }
                     }
-                }
-
-                ExploreTab.COMMUNITY -> {
-                    AniPickSearchTextField(
-                        state = state.communitySearchState,
-                        onSearchClick = { onAction(ExploreAction.OnCommunitySearchClick) },
-                        onClearClick = { onAction(ExploreAction.OnCommunitySearchClearClick) },
-                        placeholder = "검색어 입력",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
-                    )
                     AniPickSectionDivider()
                 }
-            }
-            // 커뮤니티 탭 시안에는 정렬 헤더가 없다 - 게시판 검색 결과는 기본 정렬(communitySort)로 조회한다.
-            if (state.tab == ExploreTab.ANIME) {
                 ExploreSortHeader(
-                    tab = state.tab,
                     sort = state.sort,
                     onSortSelected = { sort -> onAction(ExploreAction.OnSortSelected(sort)) },
                     modifier = Modifier

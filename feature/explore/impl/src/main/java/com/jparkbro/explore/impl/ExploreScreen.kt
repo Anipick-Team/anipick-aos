@@ -15,8 +15,9 @@ import com.jparkbro.core.designsystem.component.AniPickShellTopAppBar
 import com.jparkbro.core.designsystem.extension.modifier.BottomEdgeShadowClearance
 import com.jparkbro.core.designsystem.theme.AniPickTheme
 import com.jparkbro.core.model.community.CommunityBoard
+import com.jparkbro.core.model.community.CommunityLoungeSeries
+import com.jparkbro.core.model.community.CommunityPost
 import com.jparkbro.core.model.metadata.FilterType
-import com.jparkbro.core.model.metadata.Genre
 import com.jparkbro.core.ui.component.AniPickAnimeFilterBottomSheet
 import com.jparkbro.core.ui.component.toAnimeFilterTab
 import com.jparkbro.core.ui.effect.CollapsibleHeader
@@ -44,7 +45,6 @@ internal fun ExploreRoot(
                 is ExploreAction.Navigation -> when (action) {
                     ExploreAction.OnSearchClick -> onNavigateToSearch()
                     is ExploreAction.OnAnimeClick -> onNavigateToAnimeDetail(action.animeId)
-                    is ExploreAction.OnCommunityBoardClick -> onNavigateToCommunity(action.board)
                     is ExploreAction.OnLoungeSeriesClick -> onNavigateToCommunity(
                         CommunityBoard(
                             seriesId = action.series.seriesId,
@@ -154,23 +154,18 @@ private fun ExploreScreenCommunityTabPreview() {
     ExploreScreen(
         state = ExploreState(
             tab = ExploreTab.COMMUNITY,
-            communitySearchQuery = "프리렌",
-            communityBoards = listOf(
-                CommunityBoard(
-                    hasBoard = true,
-                    seriesId = 1L,
-                    title = "프리렌: 장송의 여행",
-                    coverImageUrl = "",
-                    genres = listOf(Genre(id = 1, name = "판타지"), Genre(id = 2, name = "모험")),
-                    postCount = 128,
-                ),
-                CommunityBoard(
-                    hasBoard = true,
-                    seriesId = 2L,
-                    title = "진격의 거인",
-                    coverImageUrl = "",
-                    genres = listOf(Genre(id = 3, name = "액션"), Genre(id = 4, name = "드라마")),
-                    postCount = 342,
+            loungeSeries = listOf(
+                CommunityLoungeSeries(seriesId = 1L, title = "진격의 거인", episode = 5),
+                CommunityLoungeSeries(seriesId = 2L, title = "프리렌: 장송의 여행", episode = 3),
+            ),
+            feedPosts = listOf(
+                CommunityPost(
+                    postId = 1L,
+                    seriesTitle = "진격의 거인",
+                    nickname = "anipick_9fk2",
+                    title = "이번 화 작화 미쳤다",
+                    content = "내용내용내용...",
+                    createdAt = "2025. 08. 27",
                 ),
             ),
         ),
@@ -181,19 +176,9 @@ private fun ExploreScreenCommunityTabPreview() {
 
 @Composable
 @Preview(showBackground = true)
-private fun ExploreScreenCommunityTabLoadingPreview() {
+private fun ExploreScreenCommunityTabErrorPreview() {
     ExploreScreen(
-        state = ExploreState(tab = ExploreTab.COMMUNITY, communitySearchQuery = "프리렌", isCommunityLoading = true),
-        bottomNavigation = {},
-        onAction = {},
-    )
-}
-
-@Composable
-@Preview(showBackground = true)
-private fun ExploreScreenCommunityTabConnectionErrorPreview() {
-    ExploreScreen(
-        state = ExploreState(tab = ExploreTab.COMMUNITY, communitySearchQuery = "프리렌", communityError = "네트워크 연결을 확인해주세요."),
+        state = ExploreState(tab = ExploreTab.COMMUNITY, feedError = "네트워크 연결을 확인해주세요."),
         bottomNavigation = {},
         onAction = {},
     )
