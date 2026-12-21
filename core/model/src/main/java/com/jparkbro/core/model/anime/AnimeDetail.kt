@@ -33,4 +33,8 @@ data class AnimeDetail(
     val metric: String? = null,
     /** [metric] 상태로 체크한 전체 사용자 수 - 미노출이면 null. */
     val count: Long? = null,
+    /** OTT 목록 - 고정 순서, 링크 없는 OTT도 포함된다. */
+    val otts: List<AnimeOtt>? = null,
+    /** 외부 평점 목록 - 고정 순서, 점수 없는 출처도 포함된다. */
+    val globalRatings: List<GlobalRating>? = null,
 )
