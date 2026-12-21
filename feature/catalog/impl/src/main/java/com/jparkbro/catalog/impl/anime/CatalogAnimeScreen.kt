@@ -78,6 +78,11 @@ internal fun CatalogAnimeRoot(
                         context.startActivity(Intent.createChooser(intent, null))
                     }
                     is CatalogAnimeAction.OnStudioClick -> onNavigateToStudio(action.studioId)
+                    // 설정 > 문의하기와 같은 일반 문의 폼
+                    CatalogAnimeAction.OnOttErrorReportClick -> {
+                        val intent = Intent(Intent.ACTION_VIEW, "https://forms.gle/SJ7mbQfyfoe2HDLd7".toUri())
+                        context.startActivity(intent)
+                    }
                     is CatalogAnimeAction.OnOttWatchClick -> {
                         // 링크는 서버 값이라 열 앱이 없을 수 있다 - 그때는 무시하고 로그만 남긴다.
                         try {
@@ -168,7 +173,7 @@ private fun CatalogAnimeScreen(
                         onAnimeClick = { animeId -> onAction(CatalogAnimeAction.OnAnimeClick(animeId)) },
                         onStudioClick = { studioId -> onAction(CatalogAnimeAction.OnStudioClick(studioId)) },
                         onOttWatchClick = { linkUrl -> onAction(CatalogAnimeAction.OnOttWatchClick(linkUrl)) },
-                        onOttErrorReportClick = {}, // TODO: 오류 제보 목적지 정해지면 연결
+                        onOttErrorReportClick = { onAction(CatalogAnimeAction.OnOttErrorReportClick) },
                     )
                 }
                 CatalogAnimeTab.REVIEW -> animeReviewTabContent(

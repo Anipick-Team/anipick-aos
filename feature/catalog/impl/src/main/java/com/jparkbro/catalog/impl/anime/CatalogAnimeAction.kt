@@ -13,6 +13,7 @@ sealed interface CatalogAnimeAction {
     data object OnLikeClick : CatalogAnimeAction
     data class OnStudioClick(val studioId: Long) : Navigation
     data class OnOttWatchClick(val linkUrl: String) : Navigation
+    data object OnOttErrorReportClick : Navigation
     data class OnWatchStatusClick(val status: String) : CatalogAnimeAction
     data class OnTabChanged(val tab: CatalogAnimeTab) : CatalogAnimeAction
     data class OnReviewSortChanged(val sort: ReviewSort) : CatalogAnimeAction
