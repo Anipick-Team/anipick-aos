@@ -21,7 +21,7 @@ sealed interface CatalogAnimeAction {
     data object OnCreateCommunityDialogDismiss : CatalogAnimeAction
     data object OnCreateCommunityConfirm : Navigation
     data class OnMyReviewRatingChange(val rating: Float) : CatalogAnimeAction
-    data object OnMyReviewRatingChangeFinished : CatalogAnimeAction
+    data object OnMyReviewRatingSubmitClick : CatalogAnimeAction
     data class OnReviewLikeClick(val reviewId: Long) : CatalogAnimeAction
     data class OnReviewReportClick(val reviewId: Long) : CatalogAnimeAction
     data class OnReviewReportCategorySelect(val category: ReportCategory) : CatalogAnimeAction

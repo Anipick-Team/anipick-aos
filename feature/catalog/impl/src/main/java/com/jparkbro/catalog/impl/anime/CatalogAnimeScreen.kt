@@ -162,8 +162,10 @@ private fun CatalogAnimeScreen(
                     )
                 }
                 CatalogAnimeTab.REVIEW -> animeReviewTabContent(
+                    globalRatings = state.animeDetail.globalRatings.orEmpty(),
                     myReview = state.myReview,
                     myReviewDraftRating = state.myReviewDraftRating,
+                    isMyReviewRatingSubmitting = state.isMyReviewRatingSubmitting,
                     reviewCount = state.animeDetail.reviewCount ?: 0,
                     reviews = state.reviews,
                     isReviewsLoading = state.isReviewsLoading,
@@ -174,7 +176,7 @@ private fun CatalogAnimeScreen(
                     onSpoilerToggle = { enabled -> onAction(CatalogAnimeAction.OnSpoilerToggle(enabled)) },
                     onWriteReviewClick = { onAction(CatalogAnimeAction.OnWriteReviewClick) },
                     onMyReviewRatingChange = { rating -> onAction(CatalogAnimeAction.OnMyReviewRatingChange(rating)) },
-                    onMyReviewRatingChangeFinished = { onAction(CatalogAnimeAction.OnMyReviewRatingChangeFinished) },
+                    onMyReviewRatingSubmitClick = { onAction(CatalogAnimeAction.OnMyReviewRatingSubmitClick) },
                     onReviewLikeClick = { reviewId -> onAction(CatalogAnimeAction.OnReviewLikeClick(reviewId)) },
                     onReviewEditClick = { onAction(CatalogAnimeAction.OnWriteReviewClick) },
                     onReviewDeleteClick = { reviewId -> onAction(CatalogAnimeAction.OnReviewDeleteClick(reviewId)) },

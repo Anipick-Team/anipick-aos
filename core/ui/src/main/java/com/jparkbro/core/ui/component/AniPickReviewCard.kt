@@ -44,7 +44,7 @@ import com.jparkbro.core.model.review.Review
 import com.jparkbro.core.ui.util.orNullIfDefaultCover
 
 /** 리뷰 카드 - [showAnimeHeader]는 커버/제목 노출 여부, [showProfile]은 프로필/닉네임 노출 여부,
- *  [ratingAlignedToStart]는 별점 Row를 왼쪽에 붙일지 여부 */
+ *  [ratingAlignedToStart]는 별점 Row를 왼쪽에 붙일지 여부, [title]이 있으면 프로필 자리에 그 문구(예: "내 리뷰")를 대신 보여준다. */
 @Composable
 fun AniPickReviewCard(
     review: Review,
@@ -52,6 +52,7 @@ fun AniPickReviewCard(
     showAnimeHeader: Boolean = true,
     showProfile: Boolean = true,
     ratingAlignedToStart: Boolean = false,
+    title: String? = null,
     onAnimeClick: () -> Unit = {},
     onLikeClick: () -> Unit = {},
     onEditClick: () -> Unit = {},
@@ -98,13 +99,19 @@ fun AniPickReviewCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = when {
-                    showProfile -> Arrangement.SpaceBetween
+                    title != null || showProfile -> Arrangement.SpaceBetween
                     ratingAlignedToStart -> Arrangement.Start
                     else -> Arrangement.End
                 },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (showProfile) {
+                if (title != null) {
+                    Text(
+                        text = title,
+                        style = AniPickTheme.typography.caption1,
+                        color = AniPickTheme.colors.black,
+                    )
+                } else if (showProfile) {
                     AniPickProfileNickname(
                         profileImageUrl = review.profileImageUrl,
                         profileImageBytes = review.profileImageBytes,
