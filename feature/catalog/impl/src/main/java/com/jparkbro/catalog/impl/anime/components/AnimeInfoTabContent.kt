@@ -55,6 +55,7 @@ import com.jparkbro.core.designsystem.theme.AniPickTheme
 import com.jparkbro.core.model.actor.Actor
 import com.jparkbro.core.model.anime.Anime
 import com.jparkbro.core.model.anime.AnimeDetail
+import com.jparkbro.core.model.anime.AnimeOtt
 import com.jparkbro.core.model.character.AnimeCharacter
 import com.jparkbro.core.model.character.Character
 import com.jparkbro.core.model.metadata.Genre
@@ -81,7 +82,7 @@ internal fun LazyListScope.animeInfoTabContent(
     onRecommendationMoreClick: () -> Unit,
     onAnimeClick: (Long) -> Unit,
     onStudioClick: (Long) -> Unit,
-    onOttWatchClick: (AnimeOtt) -> Unit,
+    onOttWatchClick: (String) -> Unit,
     onOttErrorReportClick: () -> Unit,
 ) {
     if (!detail.description.isNullOrBlank()) {
@@ -205,12 +206,14 @@ internal fun LazyListScope.animeInfoTabContent(
                 }
             }
 
-            // TODO: detail/info 응답에 OTT 목록이 없어 섹션을 잠시 숨긴다 - API가 생기면 주석을 풀고 PREVIEW_OTTS를 응답 값으로 바꾼다.
-            // AnimeOttSection(
-            //     otts = PREVIEW_OTTS,
-            //     onWatchClick = onOttWatchClick,
-            //     onErrorReportClick = onOttErrorReportClick,
-            // )
+            // 응답에 otts 키가 없으면(구버전 서버) 섹션째 숨긴다.
+            detail.otts?.let { otts ->
+                AnimeOttSection(
+                    otts = otts,
+                    onWatchClick = onOttWatchClick,
+                    onErrorReportClick = onOttErrorReportClick,
+                )
+            }
 
             if (cast.isNotEmpty()) {
                 AnimeInfoSection(title = "캐릭터 / 성우진", onMoreClick = onCastMoreClick) {
@@ -294,18 +297,17 @@ internal fun LazyListScope.animeInfoTabSkeleton() {
                 AnimeInfoRowSkeleton(label = "제작사", valueWidth = 100.dp)
             }
 
-            // TODO: OTT 섹션과 함께 숨김 - OTT API가 생기면 주석을 푼다.
-            // Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            //     AnimeOttSectionHeader(onErrorReportClick = {}, enabled = false)
-            //     Column(
-            //         modifier = Modifier.padding(horizontal = 20.dp),
-            //         verticalArrangement = Arrangement.spacedBy(OTT_ROW_SPACING),
-            //     ) {
-            //         repeat(ANIME_INFO_SKELETON_ITEM_COUNT) {
-            //             AniPickShimmerBox(modifier = Modifier.fillMaxWidth().height(OTT_ROW_HEIGHT))
-            //         }
-            //     }
-            // }
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                AnimeOttSectionHeader(onErrorReportClick = {}, enabled = false)
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(OTT_ROW_SPACING),
+                ) {
+                    repeat(ANIME_INFO_SKELETON_ITEM_COUNT) {
+                        AniPickShimmerBox(modifier = Modifier.fillMaxWidth().height(OTT_ROW_HEIGHT))
+                    }
+                }
+            }
 
             AnimeInfoSection(title = "캐릭터 / 성우진", onMoreClick = {}, enabled = false) {
                 items(ANIME_INFO_SKELETON_ITEM_COUNT) {
@@ -375,20 +377,24 @@ private fun AnimeInfoRowSkeleton(label: String, valueWidth: Dp, modifier: Modifi
     }
 }
 
-/** 시청 가능한 OTT - 표시 이름과 로고. 서버 OTT 데이터가 생기면 매핑 기준이 된다. */
-internal enum class AnimeOtt(val displayName: String, @DrawableRes val iconRes: Int) {
-    LAFTEL("라프텔", R.drawable.ic_ott_laftel),
-    NETFLIX("넷플릭스", R.drawable.ic_ott_netflix),
-    TVING("티빙", R.drawable.ic_ott_tving),
-    WAVVE("웨이브", R.drawable.ic_ott_wavve),
-    WATCHA("왓챠", R.drawable.ic_ott_watcha),
-    COUPANG_PLAY("쿠팡플레이", R.drawable.ic_ott_coupang_play),
-    DISNEY_PLUS("디즈니+", R.drawable.ic_ott_disney_plus),
-    CRUNCHYROLL("크런치롤", R.drawable.ic_ott_crunchyroll),
+/** OTT 표시 이름과 로고 - [domainKey]는 서버 `otts[].domainKey` 값. 여기 없는 키는 그리지 않는다. */
+private enum class OttPlatform(val domainKey: String, val displayName: String, @DrawableRes val iconRes: Int) {
+    NETFLIX("netflix", "넷플릭스", R.drawable.ic_ott_netflix),
+    LAFTEL("laftel", "라프텔", R.drawable.ic_ott_laftel),
+    DISNEY_PLUS("disneyplus", "디즈니+", R.drawable.ic_ott_disney_plus),
+    CRUNCHYROLL("crunchyroll", "크런치롤", R.drawable.ic_ott_crunchyroll),
+    COUPANG_PLAY("coupangplay", "쿠팡플레이", R.drawable.ic_ott_coupang_play),
+    WATCHA("watcha", "왓챠", R.drawable.ic_ott_watcha),
+    WAVVE("wavve", "웨이브", R.drawable.ic_ott_wavve),
+    TVING("tving", "티빙", R.drawable.ic_ott_tving);
+
+    companion object {
+        fun fromKey(domainKey: String): OttPlatform? = entries.find { it.domainKey == domainKey }
+    }
 }
 
-// TODO: OTT API가 생기면 제거하고 detail 데이터로 교체
-private val PREVIEW_OTTS = listOf(AnimeOtt.LAFTEL, AnimeOtt.NETFLIX, AnimeOtt.TVING)
+/** 화면에 그릴 OTT 한 줄 - 링크가 있는 것만 만든다. */
+private data class WatchableOtt(val platform: OttPlatform, val linkUrl: String)
 
 private val OTT_ROW_SPACING = 8.dp
 private val OTT_ROW_HEIGHT = 38.dp
@@ -397,13 +403,19 @@ private val OTT_ROW_HEIGHT = 38.dp
 @Composable
 private fun AnimeOttSection(
     otts: List<AnimeOtt>,
-    onWatchClick: (AnimeOtt) -> Unit,
+    onWatchClick: (String) -> Unit,
     onErrorReportClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 서버는 8개 OTT를 고정 순서로 전부 내려주고 링크가 없으면 linkUrl만 null이다 - 링크가 있는 것만 서버 순서대로 보여준다.
+    val watchableOtts = otts.mapNotNull { ott ->
+        val platform = OttPlatform.fromKey(ott.domainKey) ?: return@mapNotNull null
+        val linkUrl = ott.linkUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        WatchableOtt(platform = platform, linkUrl = linkUrl)
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         AnimeOttSectionHeader(onErrorReportClick = onErrorReportClick)
-        if (otts.isEmpty()) {
+        if (watchableOtts.isEmpty()) {
             Text(
                 text = "시청 가능한 OTT가 없어요.",
                 style = AniPickTheme.typography.body2,
@@ -420,8 +432,8 @@ private fun AnimeOttSection(
                 modifier = Modifier.padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(OTT_ROW_SPACING),
             ) {
-                otts.forEach { ott ->
-                    AnimeOttRow(ott = ott, onWatchClick = { onWatchClick(ott) })
+                watchableOtts.forEach { ott ->
+                    AnimeOttRow(platform = ott.platform, onWatchClick = { onWatchClick(ott.linkUrl) })
                 }
             }
         }
@@ -431,7 +443,7 @@ private fun AnimeOttSection(
 /** OTT 한 줄 - 왼쪽 로고+이름, 오른쪽 끝 "보러가기". */
 @Composable
 private fun AnimeOttRow(
-    ott: AnimeOtt,
+    platform: OttPlatform,
     onWatchClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -448,12 +460,12 @@ private fun AnimeOttRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(
-                painter = painterResource(ott.iconRes),
+                painter = painterResource(platform.iconRes),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                text = ott.displayName,
+                text = platform.displayName,
                 style = AniPickTheme.typography.body2,
                 color = AniPickTheme.colors.black,
             )
@@ -522,6 +534,12 @@ private val PREVIEW_DETAIL = AnimeDetail(
     airDate = "2025년 3분기",
     status = "방영 중",
     genres = listOf(Genre(id = 1, name = "판타지"), Genre(id = 2, name = "모험")),
+    otts = listOf(
+        AnimeOtt(domainKey = "netflix", linkUrl = "https://www.netflix.com/title/12345678"),
+        AnimeOtt(domainKey = "laftel", linkUrl = "https://laftel.net/item/12345"),
+        AnimeOtt(domainKey = "disneyplus", linkUrl = null),
+        AnimeOtt(domainKey = "tving", linkUrl = null),
+    ),
 )
 
 private val PREVIEW_CAST = listOf(

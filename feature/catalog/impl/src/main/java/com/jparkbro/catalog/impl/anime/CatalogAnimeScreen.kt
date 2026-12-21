@@ -1,5 +1,6 @@
 package com.jparkbro.catalog.impl.anime
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -38,6 +39,7 @@ import com.jparkbro.core.ui.effect.ObserveAsEvents
 import com.jparkbro.core.ui.util.orNullIfDefaultCover
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import timber.log.Timber
 
 @Composable
 internal fun CatalogAnimeRoot(
@@ -76,6 +78,14 @@ internal fun CatalogAnimeRoot(
                         context.startActivity(Intent.createChooser(intent, null))
                     }
                     is CatalogAnimeAction.OnStudioClick -> onNavigateToStudio(action.studioId)
+                    is CatalogAnimeAction.OnOttWatchClick -> {
+                        // 링크는 서버 값이라 열 앱이 없을 수 있다 - 그때는 무시하고 로그만 남긴다.
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, action.linkUrl.toUri()))
+                        } catch (e: ActivityNotFoundException) {
+                            Timber.w(e, "OTT 링크를 열 앱이 없음: ${action.linkUrl}")
+                        }
+                    }
                     CatalogAnimeAction.OnWriteReviewClick -> onNavigateToReviewWrite(animeId)
                     CatalogAnimeAction.OnCastMoreClick -> onNavigateToCharacterList(animeId)
                     is CatalogAnimeAction.OnCastClick -> onNavigateToActorDetail(action.personId)
@@ -157,7 +167,7 @@ private fun CatalogAnimeScreen(
                         onRecommendationMoreClick = { onAction(CatalogAnimeAction.OnRecommendationMoreClick) },
                         onAnimeClick = { animeId -> onAction(CatalogAnimeAction.OnAnimeClick(animeId)) },
                         onStudioClick = { studioId -> onAction(CatalogAnimeAction.OnStudioClick(studioId)) },
-                        onOttWatchClick = {}, // TODO: OTT 링크가 생기면 외부 이동 연결
+                        onOttWatchClick = { linkUrl -> onAction(CatalogAnimeAction.OnOttWatchClick(linkUrl)) },
                         onOttErrorReportClick = {}, // TODO: 오류 제보 목적지 정해지면 연결
                     )
                 }
