@@ -17,7 +17,6 @@ import com.jparkbro.core.model.report.ReportCategory
 import com.jparkbro.core.model.report.ReportTargetType
 import com.jparkbro.core.network.common.toCursor
 import com.jparkbro.core.network.community.CommunityNetworkDataSource
-import com.jparkbro.core.network.community.dto.CommunityExploreBoardsRequest
 import com.jparkbro.core.network.community.dto.CommunityPostsRequest
 import com.jparkbro.core.network.community.dto.toCommunityBoard
 import com.jparkbro.core.network.community.dto.toCommunityComment
@@ -95,29 +94,6 @@ class CommunityRepositoryImpl(
 
     override suspend fun getCommunityBoardByAnime(animeId: Long): Result<CommunityBoard, DataError.Network> {
         return communityNetworkDataSource.getCommunityBoardByAnime(animeId).map { it.toCommunityBoard() }
-    }
-
-    override suspend fun getExploreCommunityBoards(
-        sort: String?,
-        keyword: String?,
-        lastId: Long?,
-        lastValue: String?,
-        size: Int,
-    ): Result<CursorPage<CommunityBoard>, DataError.Network> {
-        val request = CommunityExploreBoardsRequest(
-            sort = sort,
-            keyword = keyword,
-            lastId = lastId,
-            lastValue = lastValue,
-            size = size,
-        )
-        return communityNetworkDataSource.getExploreCommunityBoards(request).map { response ->
-            CursorPage(
-                cursor = response.cursor.toCursor(),
-                items = response.boards?.map { it.toCommunityBoard() },
-                count = response.count,
-            )
-        }
     }
 
     override suspend fun getTodayLoungeSeries(

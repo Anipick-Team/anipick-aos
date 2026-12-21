@@ -1,8 +1,6 @@
 package com.jparkbro.explore.impl
 
-import androidx.compose.foundation.text.input.TextFieldState
 import com.jparkbro.core.model.anime.Anime
-import com.jparkbro.core.model.community.CommunityBoard
 import com.jparkbro.core.model.community.CommunityFeedType
 import com.jparkbro.core.model.community.CommunityLoungeSeries
 import com.jparkbro.core.model.community.CommunityPost
@@ -21,7 +19,6 @@ data class ExploreState(
     val genreOp: String = "OR",
     val type: String? = null,
     val sort: ExploreSort = ExploreSort.POPULARITY,
-    val communitySort: ExploreSort = ExploreSort.POPULARITY,
     val activeFilterSheet: FilterType? = null,
     val animes: List<Anime> = emptyList(),
     val cursor: Cursor? = null,
@@ -30,15 +27,6 @@ data class ExploreState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val isMetadataError: Boolean = false,
-    val communitySearchState: TextFieldState = TextFieldState(),
-    /** 검색 버튼으로 확정한 검색어 - null이면 커뮤니티 홈(라운지 + 피드), 있으면 게시판 검색 결과([communityBoards])를 보여준다. */
-    val communitySearchQuery: String? = null,
-    val communityBoards: List<CommunityBoard> = emptyList(),
-    val communityCursor: Cursor? = null,
-    val communityEndReached: Boolean = false,
-    val isCommunityLoadingMore: Boolean = false,
-    val isCommunityLoading: Boolean = false,
-    val communityError: String? = null,
     val loungeSeries: List<CommunityLoungeSeries> = emptyList(),
     val loungeCursor: Cursor? = null,
     val loungeEndReached: Boolean = false,
@@ -61,7 +49,6 @@ enum class ExploreTab {
 enum class ExploreSort(val apiValue: String) {
     POPULARITY("popularity"),
     RATING("rating"),
-    LATEST("latest"),
 }
 
 /** 년도/분기/장르/타입 중 하나라도 선택돼 있으면 true */

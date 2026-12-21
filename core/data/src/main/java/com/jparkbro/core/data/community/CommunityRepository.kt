@@ -37,15 +37,6 @@ interface CommunityRepository {
     /** 애니 기준 커뮤니티 게시판 존재 여부 - `GET /community/boards/by-anime/{animeId}`. */
     suspend fun getCommunityBoardByAnime(animeId: Long): Result<CommunityBoard, DataError.Network>
 
-    /** 커뮤니티 탐색 게시판 목록 - `GET /community/explore/boards`. */
-    suspend fun getExploreCommunityBoards(
-        sort: String? = null,
-        keyword: String? = null,
-        lastId: Long? = null,
-        lastValue: String? = null,
-        size: Int = 20,
-    ): Result<CursorPage<CommunityBoard>, DataError.Network>
-
     /** 오늘의 라운지 시리즈 목록 - `GET /community/lounge/today`. 목록 끝이면 빈 items와 lastId=null 커서가 온다. */
     suspend fun getTodayLoungeSeries(
         lastId: Long? = null,

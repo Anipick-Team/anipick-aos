@@ -7,8 +7,6 @@ import com.jparkbro.core.model.report.ReportCategory
 import com.jparkbro.core.model.report.ReportTargetType
 import com.jparkbro.core.network.community.dto.CommunityBoardResponse
 import com.jparkbro.core.network.community.dto.CommunityCommentsResponse
-import com.jparkbro.core.network.community.dto.CommunityExploreBoardsRequest
-import com.jparkbro.core.network.community.dto.CommunityExploreBoardsResponse
 import com.jparkbro.core.network.community.dto.CommunityLoungeTodayResponse
 import com.jparkbro.core.network.community.dto.CommunityPostDetailResponse
 import com.jparkbro.core.network.community.dto.CommunityPostsRequest
@@ -19,11 +17,6 @@ import com.jparkbro.core.network.community.dto.CreatePostResponse
 interface CommunityNetworkDataSource {
     /** 애니 기준 커뮤니티 게시판 존재 여부 - `GET /community/boards/by-anime/{animeId}`. */
     suspend fun getCommunityBoardByAnime(animeId: Long): Result<CommunityBoardResponse, DataError.Network>
-
-    /** 커뮤니티 탐색 게시판 목록 - `GET /community/explore/boards`. */
-    suspend fun getExploreCommunityBoards(
-        request: CommunityExploreBoardsRequest,
-    ): Result<CommunityExploreBoardsResponse, DataError.Network>
 
     /** 오늘의 라운지 시리즈 목록 - `GET /community/lounge/today`. 다음 페이지는 직전 응답 cursor의 lastId를 넘긴다. */
     suspend fun getTodayLoungeSeries(

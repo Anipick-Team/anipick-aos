@@ -1,24 +1,18 @@
 package com.jparkbro.explore.impl.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.dp
 import com.jparkbro.core.designsystem.component.AniPickEmptyState
 import com.jparkbro.core.designsystem.component.AniPickLoadMoreIndicator
 import com.jparkbro.core.ui.component.AniPickAnimeGridSkeleton
 import com.jparkbro.core.ui.component.AniPickAnimeInfiniteGrid
-import com.jparkbro.core.ui.effect.LoadMoreEffect
 import com.jparkbro.explore.impl.ExploreAction
 import com.jparkbro.explore.impl.ExploreState
 import com.jparkbro.explore.impl.ExploreTab
@@ -72,63 +66,12 @@ internal fun ColumnScope.ExploreTabContent(
             }
         }
 
-        // 검색어를 확정하기 전엔 커뮤니티 홈(라운지 + 피드), 확정하면 기존 게시판 검색 결과 목록.
-        ExploreTab.COMMUNITY -> if (state.communitySearchQuery == null) {
-            ExploreCommunityHome(
-                state = state,
-                onAction = onAction,
-                modifier = Modifier
-                    .weight(1f)
-                    .nestedScroll(nestedScrollConnection),
-            )
-        } else {
-            val communityListState = rememberLazyListState()
-            LoadMoreEffect(state = communityListState, onLoadMore = { onAction(ExploreAction.OnCommunityLoadMore) })
-
-            LaunchedEffect(state.communitySort) {
-                communityListState.scrollToItem(0)
-            }
-
-            if (state.isCommunityLoading) {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .nestedScroll(nestedScrollConnection),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(COMMUNITY_SKELETON_ITEM_COUNT) { ExploreCommunityBoardItemSkeleton() }
-                }
-            } else if (state.communityBoards.isEmpty()) {
-                AniPickEmptyState(
-                    message = state.communityError ?: "검색 결과가 없어요.",
-                    onRetryClick = state.communityError?.let { { onAction(ExploreAction.OnCommunityRetryClick) } },
-                    modifier = Modifier
-                        .weight(1f)
-                        .nestedScroll(nestedScrollConnection),
-                )
-            } else {
-                LazyColumn(
-                    state = communityListState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .nestedScroll(nestedScrollConnection),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.communityBoards, key = { it.seriesId ?: 0L }) { board ->
-                        ExploreCommunityBoardItem(
-                            board = board,
-                            onClick = { onAction(ExploreAction.OnCommunityBoardClick(board)) },
-                        )
-                    }
-                    if (state.isCommunityLoadingMore) {
-                        item { AniPickLoadMoreIndicator() }
-                    }
-                }
-            }
-        }
+        ExploreTab.COMMUNITY -> ExploreCommunityHome(
+            state = state,
+            onAction = onAction,
+            modifier = Modifier
+                .weight(1f)
+                .nestedScroll(nestedScrollConnection),
+        )
     }
 }
-
-private const val COMMUNITY_SKELETON_ITEM_COUNT = 6
